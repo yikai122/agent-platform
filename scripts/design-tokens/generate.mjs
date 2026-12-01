@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 从 design/tokens.json 生成三端 token 文件。
+ * 从 design/tokens.json 生成 Web 与文档站 token 文件。
  * 运行：node scripts/design-tokens/generate.mjs
  */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -8,7 +8,7 @@ import { dirname, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "../..");
 const tokens = JSON.parse(readFileSync(resolve(root, "design/tokens.json"), "utf8"));
-const { brand, brandRamp, neutral, radius, space, font, fontFamily, shadow, control, table, layout, component } = tokens;
+const { brand, neutral, radius, space, font, fontFamily, shadow, control, table, layout, component } = tokens;
 
 function write(path, content) {
   mkdirSync(dirname(path), { recursive: true });
@@ -103,57 +103,6 @@ write(
   --vp-c-text-1: ${neutral.darkText1};
   --vp-c-text-2: ${neutral.darkText2};
   --vp-c-text-3: ${neutral.darkText3};
-}
-`
-);
-
-// ---- App（CSS 变量，App.vue 引入一次）----
-write(
-  resolve(root, "frontend/app/src/styles/brand-tokens.generated.scss"),
-  `/* 由 design/tokens.json 生成，请勿手改。 */
-page {
-  --fa-canvas: ${neutral.canvas};
-  --fa-brand-blue: ${brand.blue};
-  --fa-brand-violet: ${brand.violet};
-  --fa-border: ${neutral.border};
-  --fa-radius-sm: ${radius.sm}px;
-  --fa-radius-md: ${radius.md}px;
-  --fa-radius-lg: ${radius.lg}px;
-  --fa-ink: ${neutral.ink};
-  --fa-text-secondary: ${neutral.textSecondary};
-  --fa-control-h-sm: ${control.sm}px;
-  --fa-control-h-md: ${control.md}px;
-  --fa-control-h-lg: ${control.lg}px;
-  --fa-table-row-h: ${table.rowHeight}px;
-  --fa-page-padding: ${layout.pagePadding}px;
-  --fa-shadow-card: ${shadow.card};
-  --fa-shadow-pop: ${shadow.pop};
-}
-
-/* 品牌色映射到 wot-ui 主色阶（浅/深主题都生效） */
-page.wot-theme-light,
-page.wot-theme-dark {
-${Object.entries(brandRamp).map(([k,v]) => `  --wot-primary-${k}: ${v};`).join("\n")}
-}
-`
-);
-
-// ---- App dark（wot 主题变量覆写，单独引入一次）----
-write(
-  resolve(root, "frontend/app/src/styles/brand-dark.generated.scss"),
-  `/* 由 design/tokens.json 生成，请勿手改。 */
-.wot-theme-dark {
-  --wot-filled-content: ${neutral.darkSurface1};
-  --wot-filled-bottom: #101216;
-  --wot-border-main: ${neutral.darkBorder};
-  --wot-border-light: #20242C;
-  --wot-text-main: ${neutral.darkText1};
-  --wot-text-secondary: ${neutral.darkText2};
-  --wot-text-auxiliary: ${neutral.darkText3};
-  --wot-icon-main: ${neutral.darkText1};
-  --wot-icon-secondary: ${neutral.darkText2};
-  --wot-primary-5: ${brand.blue};
-  --wot-primary-6: ${brand.blue};
 }
 `
 );

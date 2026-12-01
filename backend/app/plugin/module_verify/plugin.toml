@@ -1,0 +1,9 @@
+# 插件元数据（可选）：供文档、运维展示使用，不参与运行时依赖。
+# 依赖见仓库根目录 pyproject.toml / backend/requirements。
+
+name = "verify"
+title = "名单核验"
+version = "0.1.0"
+description = "GLEIF 名单逐行核验与 LangGraph agent 编排（插件自动发现挂载 /verify）"
+optional = true
+tags = ["agent", "verify"]

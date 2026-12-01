@@ -45,6 +45,8 @@ node_modules
 
 backend/logs
 backend/*.db
+# 名单核验评测生成数据（可用 eval 脚本复现）
+backend/app/plugin/module_verify/eval/data/
 # 用户上传目录，禁止入库
 backend/static/upload/
 backend/env/.env.dev

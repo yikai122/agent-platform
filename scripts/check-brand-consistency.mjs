@@ -17,8 +17,8 @@ function hash(file) {
 
 const logoGroups = [
   ["design/assets/logo.svg", "frontend/web/public/logo.svg", "frontend/docs/src/public/logo.svg", "frontend/web/src/assets/fa_imgs/logo.svg", "backend/app/modules/system/auth/assets/logo.svg"],
-  ["design/assets/logo.png", "frontend/web/public/logo.png", "frontend/app/src/static/logo.png"],
-  ["design/assets/favicon.ico", "frontend/web/public/favicon.ico", "frontend/docs/src/public/favicon.ico", "frontend/app/src/static/favicon.ico"],
+  ["design/assets/logo.png", "frontend/web/public/logo.png"],
+  ["design/assets/favicon.ico", "frontend/web/public/favicon.ico", "frontend/docs/src/public/favicon.ico"],
 ];
 
 for (const group of logoGroups) {
@@ -30,7 +30,7 @@ for (const group of logoGroups) {
 }
 
 const legacyColors = ["#6366f1", "#8b5cf6", "#ec4899", "#a78bfa", "#5b6cf7", "#06b6d4", "#c4b5fd", "#f9a8d4"];
-const searchRoots = ["frontend/docs/.vitepress", "frontend/app/src"];
+const searchRoots = ["frontend/docs/.vitepress"];
 let text = "";
 try {
   text = execFileSync(
@@ -43,20 +43,8 @@ try {
 }
 if (text.trim()) errors.push(`发现旧品牌色：\n${text}`);
 
-let spacing = "";
-try {
-  spacing = execFileSync(
-    "grep",
-    ["-rnE", "mx-3|mb-3|rounded-2", "frontend/app/src", "--include=*.vue"],
-    { cwd: root, encoding: "utf8" },
-  );
-} catch (error) {
-  if (error.status !== 1) throw error;
-}
-if (spacing.trim()) errors.push(`发现旧间距/圆角类：\n${spacing}`);
-
 if (errors.length) {
   console.error(errors.join("\n"));
   process.exit(1);
 }
-console.log("品牌一致性检查通过：Logo、颜色、间距、圆角");
+console.log("品牌一致性检查通过：Logo、颜色");

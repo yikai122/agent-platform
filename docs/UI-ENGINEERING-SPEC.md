@@ -22,7 +22,7 @@
 | 层 | 位置 | 规则 |
 | --- | --- | --- |
 | 设计源 | `design/tokens.json` | 品牌色、圆角、间距、字号、阴影、控件高度的唯一来源 |
-| 生成产物 | `frontend/web/src/styles/core/_brand-tokens.generated.scss`、`frontend/app/...`、`frontend/docs/...` | **禁止手改**；改源后运行生成脚本 |
+| 生成产物 | `frontend/web/src/styles/core/_brand-tokens.generated.scss`、`frontend/docs/...` | **禁止手改**；改源后运行生成脚本 |
 | Web 语义补充 | `frontend/web/src/styles/core/_tokens.scss` | 只放生成文件未覆盖的 surface/text/icon/terminal/empty 语义；不得重复定义 radius/space/font/shadow |
 | 工具类映射 | `frontend/web/src/styles/tailwind.css` 的 `@theme` | 把字号、颜色映射成 `text-*` / `bg-*`；新增档位必须同时有设计值 |
 | 组件变量 | Element Plus `--el-*` | 只通过主题变量覆盖，不在业务页写 EP 内部色值 |
@@ -33,7 +33,7 @@
 node scripts/design-tokens/generate.mjs
 ```
 
-改完 token 必须检查生成 diff，三端（web/app/docs）应同步变化；只改 Web 生成文件属于违规。
+改完 token 必须检查生成 diff，两端（web/docs）应同步变化；只改 Web 生成文件属于违规。
 
 ### 1.2 使用层级
 

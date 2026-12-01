@@ -403,37 +403,36 @@ Logo 由三部分组成：
 - **第三方品牌图标**：保持官方 Logo（微信、GitHub、Gitee 等），不做线性化处理。
 - **Emoji**：只用于欢迎语等装饰场景，不用于操作按钮。
 
-## 13. 三端验收（Web / 官网 / 小程序）
+## 13. 两端验收（Web / 官网）
 
 验收图：
 
-- 三端浅色 / 深色：[`brand/acceptance.png`](./brand/acceptance.png)
-- 三端暗色：[`brand/dark-consistency.png`](./brand/dark-consistency.png)
+- 两端浅色 / 深色：[`brand/acceptance.png`](./brand/acceptance.png)
+- 两端暗色：[`brand/dark-consistency.png`](./brand/dark-consistency.png)
 
 ### 检查清单
 
-- [ ] 三端颜色、圆角、间距、字号全部来自 `design/tokens.json`
+- [ ] 两端颜色、圆角、间距、字号全部来自 `design/tokens.json`
 - [ ] Logo 使用 v2 燕尾 F，品牌名统一 `FastapiAdmin`
-- [ ] 主色阶一致（Web 主题色 / 官网渐变 / 小程序 wot-primary）
+- [ ] 主色阶一致（Web 主题色 / 官网渐变）
 - [ ] 浅色表面 `#FFF` / `#F5F6F8`，深色表面 `#15181E` / `#191D24`
 - [ ] 深色边框 `#262B34`，文字 `#E5E7EB / #A3AAB8 / #8B93A1`
 - [ ] 输入框、弹窗、浮层、遮罩使用组件表面 token
 - [ ] 表格表头浅色 `#F9FAFB`、深色 `#1B1E24`
 - [ ] 1200 / 800 断点下无横向溢出
-- [ ] 三端 favicon / 小程序头像为新标识
+- [ ] 两端 favicon 为新标识
 
 ### 结果
 
 - Web：主表、仪表盘、工作区无横向溢出；深色组件验证通过。
 - 官网：VitePress 构建通过，深浅色首页正常。
-- 小程序：H5 编译通过，登录页深浅色与新品牌色一致。
 
 
 ---
 
 ## 设计 Token 生成
 
-一份源，三端消费：**官网（VitePress）/ Web（Vue3 + Element Plus）/ 小程序（uni-app）**。
+一份源，两端消费：**官网（VitePress）/ Web（Vue3 + Element Plus）**。
 
 ## 唯一来源
 
@@ -451,7 +450,6 @@ node scripts/design-tokens/generate.mjs
 | --- | --- | --- |
 | Web | `frontend/web/src/styles/core/_brand-tokens.generated.scss` | CSS 变量 `--fa-*` |
 | 官网 | `frontend/docs/.vitepress/theme/styles/brand-tokens.generated.css` | CSS 变量 `--fa-*` / `--vp-brand-gradient` |
-| 小程序 | `frontend/app/src/styles/brand-tokens.generated.scss` | SCSS 变量 `$fa-*` |
 
 ## 当前 Token
 
@@ -515,13 +513,13 @@ node scripts/design-tokens/generate.mjs
 ## 品牌素材（单一来源）
 
 - Logo / favicon 统一放在 `design/assets/`。
-- 同步到官网、Web、小程序、后端验证码：
+- 同步到官网、Web、后端验证码：
 
 ```bash
 node scripts/sync-brand-assets.mjs
 ```
 
-不要在 `frontend/*/public`、`frontend/app/src/static` 等目录单独修改 Logo；改 `design/assets/` 后执行同步脚本。
+不要在 `frontend/*/public` 等目录单独修改 Logo；改 `design/assets/` 后执行同步脚本。
 
 ## 一致性检查
 
@@ -529,4 +527,4 @@ node scripts/sync-brand-assets.mjs
 node scripts/check-brand-consistency.mjs
 ```
 
-检查三端 Logo 哈希、旧品牌色、旧间距/圆角类；CI 或提交前执行。
+检查 Logo 哈希与旧品牌色；CI 或提交前执行。

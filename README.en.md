@@ -3,8 +3,8 @@
           <img src="./frontend/web/public/logo.png" width="150" height="150" alt="logo" />
      </p>
      <h1>FastApiAdmin <sup style="background-color: #28a745; color: white; padding: 2px 6px; border-radius: 3px; font-size: 0.4em; vertical-align: super; margin-left: 5px;">v3.4.1</sup></h1>
-     <h3>🚀 One codebase for enterprise Web admin — AI code generation + RBAC + Docker, ready to ship</h3>
-     <p>An enterprise full-stack foundation built on <b>FastAPI + Vue3 + TypeScript</b>: shared types, complete permissions, backend and frontend in one place.</p>
+     <h3>🚀 One codebase for Web, H5 and Mini Program — AI code generation + RBAC + Docker, ready to ship</h3>
+     <p>An enterprise full-stack foundation built on <b>FastAPI + Vue3 + TypeScript</b>: shared types, complete permissions, one source for all surfaces.</p>
      <p align="center">
           <a href="https://github.com/fastapiadmin/FastapiAdmin.git" target="_blank">
                <img src="https://img.shields.io/github/stars/fastapiadmin/FastapiAdmin?style=social" alt="GitHub Stars">
@@ -39,10 +39,10 @@ English | [简体中文](./README.md)
 </div>
 
 <p align="center">
-  <img src="./docs/assets/demo.gif" alt="30-second demo: one table to full CRUD" width="880" />
+  <img src="./docs/assets/demo.gif" alt="30-second demo: one table to Web / H5 / mini program CRUD" width="880" />
 </p>
 <p align="center">
-  <b>30 seconds: one table → typed backend + frontend code → a running admin</b><br/>
+  <b>30 seconds: one table → typed backend + frontend code → Web / H5 / mini program</b><br/>
   <a href="https://service.fastapiadmin.com/web">Live demo</a> ·
   <a href="https://service.fastapiadmin.com">Docs</a> ·
   <a href="https://github.com/fastapiadmin/FastapiAdmin">GitHub</a>
@@ -60,7 +60,15 @@ English | [简体中文](./README.md)
 
 ![Workflow orchestration](./docs/assets/workflow-demo.gif)
 
-> Web and docs share one brand token set: logo, primary colors, radii, spacing, dark-mode layers, and destructive-action semantics.
+**Mobile (H5 / Mini Program / App from one codebase)**
+
+<p>
+<img src="frontend/web/public/app_login.png" width="180" alt="Login with puzzle verification" />
+<img src="frontend/web/public/app_home.png" width="180" alt="Mobile workbench" />
+<img src="frontend/web/public/app_mine.png" width="180" alt="Profile" />
+</p>
+
+> All surfaces share one brand token set: logo, primary colors, radii, spacing, dark-mode layers, and destructive-action semantics.
 
 ## 💡 Why FastapiAdmin?
 
@@ -70,6 +78,7 @@ English | [简体中文](./README.md)
 | ⚡ **FastAPI async** high-performance backend | ✅ | ❌ Sync-first | ❌ No backend |
 | 🔐 **RBAC** menu/button/data level permissions | ✅ | ❌ Basic | ❌ |
 | 🤖 **Code generator** (table → full CRUD) | ✅ | ❌ | ❌ |
+| 📱 **Mobile** (H5 + Mini Program) included | ✅ | ❌ | ❌ |
 | 🐳 **Docker** one-click deploy (Nginx + SSL) | ✅ | ❌ | ❌ |
 
 > 👉 Full comparison: [Why FastapiAdmin?](https://service.fastapiadmin.com/en/guide/why)
@@ -78,6 +87,7 @@ English | [简体中文](./README.md)
 
 - Teams that need a usable enterprise admin / operations system in **1–4 weeks**;
 - Projects that want **shared frontend/backend types** and less API glue;
+- Products that must cover **Web admin + mobile / mini program** with one domain model;
 - Teams that need code generation, RBAC, audit logs and scheduled jobs as a foundation.
 
 ### ⚠️ Not a good fit for
@@ -90,6 +100,7 @@ English | [简体中文](./README.md)
 | | URL | Account |
 |---|-----|---------|
 | 💻 Web | [service.fastapiadmin.com/web](https://service.fastapiadmin.com/web) | `admin` / `123456` |
+| 📱 Mobile | [service.fastapiadmin.com/app](https://service.fastapiadmin.com/app) | `admin` / `123456` |
 | 📖 Official Docs | [service.fastapiadmin.com](https://service.fastapiadmin.com) | No login |
 
 ## 🚀 5–15 Minute Quick Start
@@ -134,6 +145,7 @@ FastapiAdmin/            # Monorepo full-stack project
 ├─ backend/              # FastAPI backend (Pydantic 2.0 + SQLAlchemy + Alembic)
 ├─ frontend/
 │   ├── web/             # Vue3 Web (Element Plus + TypeScript)
+│   ├── app/             # UniApp Mobile (H5 + Mini Program + App)
 │   └── docs/            # VitePress documentation
 ├─ docker/               # Docker Compose deploy (Nginx + SSL)
 ├─ deploy.sh             # One-click deploy script
@@ -146,6 +158,7 @@ FastapiAdmin/            # Monorepo full-stack project
 | --- | --- |
 | Backend | FastAPI · Pydantic 2 · SQLAlchemy 2 · Alembic · Redis |
 | Web | Vue 3 · TypeScript · Vite · Element Plus · Pinia · Tailwind |
+| Mobile | UniApp · Vue 3 · Wot Design Uni |
 | AI | Agno · pluggable model providers |
 | Deploy | Docker Compose · Nginx · SSL |
 
@@ -197,10 +210,11 @@ Server layout: `/home/FastapiAdmin/docker` (compose, nginx, env), backups in `/h
 
 ```bash
 ./deploy.sh web        # build + deploy Web admin
+./deploy.sh app        # build + deploy mobile H5
 ./deploy.sh backend    # build MySQL image locally -> transfer -> recreate backend
 ./deploy.sh all
 ./deploy.sh verify     # verify public endpoints
-./deploy.sh rollback web|backend
+./deploy.sh rollback web|app|backend
 ```
 
 Every deploy backs up to `backups/<tag>-<timestamp>` first; backup failure aborts the deploy. Only changed containers are recreated.
@@ -235,13 +249,16 @@ See [`docs/COVERAGE-PLAN.md`](docs/COVERAGE-PLAN.md). Remaining: data-scope cove
 **Q: Login says the captcha is invalid?**  
 A: Make sure Redis is running, then complete the puzzle verification. The development credentials are `admin / 123456`.
 
+**Q: Can I use only the Web app?**  
+A: Yes. `frontend/web` runs independently; the mobile project is optional.
+
 **Q: How should production initialize the database?**  
 A: Run `uv run alembic upgrade head`; do not rely on `create_all`.
 
 ## 📖 Documentation
 
 - 🌐 [Official Docs](https://service.fastapiadmin.com) — Full guides, architecture, custom development
-- 📁 Sub-project READMEs: [backend](backend/README.md) · [web](frontend/web/README.md) · [Docker](docker/README.md)
+- 📁 Sub-project READMEs: [backend](backend/README.md) · [web](frontend/web/README.md) · [mobile](frontend/app/README.md) · [Docker](docker/README.md)
 
 ## 🤝 Contributing
 
@@ -272,4 +289,5 @@ Issues and PRs are welcome! See [Contributing Guide](https://service.fastapiadmi
 
 - Backend: [FastAPI](https://fastapi.tiangolo.com/) · [Pydantic](https://docs.pydantic.dev/) · [SQLAlchemy](https://www.sqlalchemy.org/) · [APScheduler](https://github.com/agronholm/apscheduler)
 - Frontend: [Vue3](https://vuejs.org/) · [TypeScript](https://www.typescriptlang.org/) · [Vite](https://vitejs.dev/) · [Element Plus](https://element-plus.org/)
+- Mobile: [UniApp](https://uniapp.dcloud.net.cn/) · [Wot Design Uni](https://wot-ui.cn/)
 - AI: [Agno](https://github.com/agno-agi/agno)

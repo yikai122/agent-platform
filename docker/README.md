@@ -12,7 +12,7 @@ docker/
 │   ├── nginx.conf          # Nginx 配置文件
 │   ├── ssl/                # SSL 证书目录（放置 server.key / server.pem，.gitignore 已排除）
 │   ├── web/                # 前端静态文件（构建后自动放置 dist/）
-│   └── docs/               # 文档站点（按需启用）
+│   └── app/ + docs/        # 移动端 H5 / 文档站点（按需启用）
 ├── mysql/                  # MySQL 持久化 & 初始化
 │   ├── init/               # 首次启动时执行的 SQL 脚本（可选）
 │   └── data/               # 数据库数据文件（自动生成）
@@ -90,11 +90,12 @@ cp docker/.env.example docker/.env    # 填写 MySQL / Redis 密码
 
 ```bash
 ./deploy.sh web        # Web 管理后台
+./deploy.sh app        # 移动端 H5
 ./deploy.sh backend    # MySQL 版后端镜像
-./deploy.sh all        # Web + 后端全发
+./deploy.sh all        # 三样全发
 ./deploy.sh verify     # 公网验证
 ./deploy.sh backups    # 查看备份
-./deploy.sh rollback web|backend
+./deploy.sh rollback web|app|backend
 ./deploy.sh prune      # 清理旧备份/镜像
 ```
 
@@ -143,7 +144,7 @@ docker compose up -d --no-deps --build [service_name]
 | API 健康检查 | `https://your-domain/health` |
 | 后台登录 | 默认账号 `admin`，密码 `123456` |
 
-> **注意**: `docs`（官网）默认不参与部署，如需启用请取消 docker-compose.yaml 中相关卷挂载注释。
+> **注意**: `docs`（官网）和 `app`（移动端 H5）默认不参与部署，如需启用请取消 docker-compose.yaml 中相关卷挂载注释。
 
 ## 容器资源限制
 
@@ -185,6 +186,7 @@ docker compose logs -f [服务名]
 2. **使用统一部署脚本**
    ```bash
    ./deploy.sh web      # 构建并发布 Web 成品
+   ./deploy.sh app      # 构建并发布移动端 H5
    ./deploy.sh local    # 本机启动全套容器
    ```
 

@@ -5,12 +5,14 @@
 | 项 | 内容 |
 |---|---|
 | 文档编号 | AGP-LLD-001 |
-| 版本 | v4.8 |
+| 版本 | v4.10 |
 | 状态 | 评审稿 |
 | 日期 | 2026-12-02 |
 | 上游 | [SRS.md](./SRS.md)、[HLD.md](./HLD.md) |
 | 下游 | [TEST.md](./TEST.md)、[PLAN.md](../PLAN.md) |
 
+> v4.10：合并 §16/§16.1 页面表，删除重复清单。
+> v4.9：补 §16.1 菜单与页面落地节奏，明确不提前暴露未实现页面。
 > v4.8：明确表结构参考 Agno、运行时不依赖 Agno（HLD ADR-25）。
 > v4.7：补核心表 Mermaid ER 图（当前已实现 4 张表）。
 > v4.6：公共审计字段命名对齐脚手架（`created_time/updated_time/created_id` 等），修正文档漂移。
@@ -918,19 +920,32 @@ MCP 服务端复用同一 Tool Gateway 与工具契约，不复制业务逻辑�
 
 ## 16. 前端页面与组件（对齐 SKILL.md §4）
 
-| 页面 | 组件 | 关键约束 |
-|---|---|---|
-| 作业列表 `views/module_verify/list` | 上传、状态/进度、筛选 | 空态/加载态；三档/原因码筛选写 URL |
-| 作业详情 `views/module_verify/job/detail` | JobTimeline、MetricsCards、RowTable、OverrideDialog | SSE 断流提示；展示数据/数据集/规则/模型/prompt 版本 |
-| Trace 抽屉 | TraceDrawer | 只读；按 attempt 分组展示 attempt_no/step/phase/tool/tool_version/tokens/termination_reason/retry_reason |
-| 问一问抽屉 | QaDrawer | 引用可点击定位；无引用显示未命中；viewer 可用 |
-| 配置与版本 | VersionPanel、EvalReportPanel | 不暴露密钥；按权限显示回滚入口 |
-| 评测报告页 | EvalReportPanel | 数据集版本、三档指标、消融、失败注入、成本/P95 |
-| 迭代工作台 `views/module_verify/iteration` | BadcaseTable、AttributionDialog、ChangeForm、RegressionPanel、IterationReport | badcase 筛选/归因、改动登记、回归触发、前后对比；报告只读可导出 |
-| 知识文档页 `views/module_verify/doc` | DocTable、DocUpload、IndexStatus | 上传/列表/解析状态/重建；关闭时不暴露入口 |
-| 演示入口 | DemoBanner、DemoEntry | 仅 demo 开启时显示；只读账号；3 次点击进入样例作业 |
-| 复核队列 | ReviewTable、ClaimDialog | 设计预留，本期不实现、不暴露 |
-| Shadow | ShadowReport | 设计预留，本期不实现、不暴露 |
+| 页面 | 优先级 | 落地里程碑 | 组件 | 关键约束 |
+|---|---|---|---|---|
+| 名单核验（目录） | — | M1（已建） | 菜单分组 | 分组入口 |
+| 作业列表 `views/module_verify/list` | P0 | M3 | 上传、状态/进度、筛选 | 空态/加载态；三档/原因码筛选写 URL |
+| 作业详情 `views/module_verify/job/detail` | P0 | M4 | JobTimeline、MetricsCards、RowTable、OverrideDialog | SSE 断流提示；展示数据/数据集/规则/模型/prompt 版本；取消/重跑/导出 |
+| Trace 抽屉 | P0 | M4 | TraceDrawer | 只读；按 attempt 分组展示 attempt_no/step/phase/tool/tool_version/tokens/termination_reason/retry_reason |
+| 配置与版本（面板） | P0/P1 | M4/M5 | VersionPanel、EvalReportPanel | 不暴露密钥；按权限显示回滚入口 |
+| 评测报告页 | P1 | M5 | EvalReportPanel | 数据集版本、L1/L2/L3 指标、消融、失败注入、成本/P95；可导出 |
+| 迭代工作台 `views/module_verify/iteration` | P1 | M5 | BadcaseTable、AttributionDialog、ChangeForm、RegressionPanel、IterationReport | badcase 筛选/归因、改动登记、回归触发、前后对比；报告只读可导出 |
+| 知识文档页 `views/module_verify/doc` | P2 | M6 | DocTable、DocUpload、IndexStatus | 上传/列表/解析状态/重建；默认关闭 |
+| 问一问抽屉 | P2 | M6 | QaDrawer | 单次只读问答 + 引用；无引用显示未命中；默认关闭；viewer 可用 |
+| 演示入口 | P1 | M7 | DemoBanner、DemoEntry | 仅 demo 开启时显示；只读账号；3 次点击进入样例作业 |
+| 复核队列 | 设计预留 | — | ReviewTable、ClaimDialog | 不实现、不暴露 |
+| Shadow | 设计预留 | — | ShadowReport | 不实现、不暴露 |
+
+### 16.1 菜单与页面落地规则
+
+菜单只暴露已实现页面；未实现页面不建菜单、不建路由。
+
+规则：
+
+- 不提前创建未实现页面的菜单；每个里程碑落地后通过 Alembic 幂等迁移新增菜单与按钮权限；
+- 作业详情使用隐藏路由，不作为侧栏菜单；`route_name` 仍需注册，并与 `defineOptions({ name })` 一致；
+- 复核队列、Shadow 为设计预留，不建菜单、不建路由、不暴露入口；
+- 菜单可见性：超管可见新增菜单；普通角色需在角色管理绑定 `module_verify:job:query` 等权限；
+- 页面复用底座表格/弹窗/导入导出/SSE 组件；不复制 chat 页面组件，chat 组件绑定 Agno session/message，verify 使用表格、抽屉、时间线交互。
 
 **脚手架复用要求**：
 

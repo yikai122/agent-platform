@@ -5,7 +5,7 @@
 
 ---
 
-### 6.8 MCP 只读工具服务
+## 1. MCP 只读工具服务
 
 ```text
 外部 MCP 客户端 → 鉴权（服务账号 token）→ 限流
@@ -86,9 +86,9 @@
 
 ---
 
-## 5. 接口清单
+## 4. 接口清单
 
-### 5.1 本期接口
+### 4.1 本期接口
 
 > **接口唯一真源**：OpenAPI 由 Pydantic `response_model` 在 `create_app()` 时自动生成，运行时地址为 `settings.ROOT_PATH + /openapi.json`（默认 `/api/v1/openapi.json`）；本表只做索引，不手写 YAML。
 >
@@ -140,7 +140,7 @@
 
 > 路由由 `app/core/discover.py` 自动挂载：`module_verify → /verify`；对外完整路径为 `/api/v1/verify/...`（`settings.ROOT_PATH`），前端经 `VITE_APP_BASE_API` 拼接。
 
-### 5.2 设计预留接口（本期不实现、不暴露）
+### 4.2 设计预留接口（本期不实现、不暴露）
 
 | 方法 | 路径 | 权限 |
 |---|---|---|
@@ -156,7 +156,7 @@
 
 ---
 
-## 18. 配置
+## 5. 配置
 
 | Key | 默认 | 说明 |
 |---|---|---|

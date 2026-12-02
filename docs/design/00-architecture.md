@@ -135,15 +135,15 @@ PostgreSQL 16 + pgvector（业务表 / trace / 别名 / 向量索引 / 数据清
 
 ### 4.1 模块划分（对齐 SKILL.md §3）
 
-> 文件级模块树与工程约定见本文 §1（原 LLD §1），不重复维护，避免双份漂移。
+> 文件级模块树与工程约定见本文 §7（原 LLD §1），不重复维护，避免双份漂移。
 
 - 自研落点：`backend/app/plugin/module_verify/**`、`frontend/web/src/{api,views}/module_verify/**`、`alembic/` 中的 `verify_*` 迁移；
 - 顶层模块：`controller/service/crud/model/schema`（标准五件套）、`executor/stream/config/dataset/iteration/qa/review/shadow/mcp_server/demo`（能力模块）、`kernel/`（判定内核）、`adapters/`（参考数据）、`eval/`（评测）、`agent/`（运行时）；
-- 路由由 `app/core/discover.py` 自动挂载到 `/verify`；响应/异常/权限/前端复用约定见本文 §1 与 `SKILL.md`。
+- 路由由 `app/core/discover.py` 自动挂载到 `/verify`；响应/异常/权限/前端复用约定见本文 §7 与 `SKILL.md`。
 
 ---
 
-### 4.3 能力归属矩阵（自研 / 底座）
+### 4.2 能力归属矩阵（自研 / 底座）
 
 > 底座负责认证、RBAC、菜单、文件、SSE、审计与模型配置；本项目只新增 `module_verify` 插件与对应前端。底座能力是集成面，不作为自研能力证明。
 >
@@ -207,7 +207,7 @@ Host
 
 ---
 
-## 11. 风险与演进
+## 6. 风险与演进
 
 | 风险 | 影响 | 对策 |
 |---|---|---|
@@ -227,9 +227,9 @@ Host
 
 ---
 
-## 1. 模块结构与工程约定（对齐 SKILL.md §3）
+## 7. 模块结构与工程约定（对齐 SKILL.md §3）
 
-> 本节只列自研模块；底座能力（认证、RBAC、菜单、SSE 传输、文件、模型配置）的归属与证据见本文 §4.3（原 HLD §4.3），不在此重复。
+> 本节只列自研模块；底座能力（认证、RBAC、菜单、SSE 传输、文件、模型配置）的归属与证据见本文 §4.2（原 HLD §4.3），不在此重复。
 
 ```text
 backend/app/plugin/module_verify/
@@ -315,7 +315,7 @@ backend/app/plugin/module_verify/
 
 ---
 
-## 20. 测试与验证（对齐 SKILL.md §11）
+## 8. 测试与验证（对齐 SKILL.md §11）
 
 - 新增接口至少覆盖成功/参数校验/未登录或无权限三路径；
 - 用例设计覆盖等价类、边界值、输入域、正交组合、接口、UI 六类；
@@ -328,7 +328,7 @@ backend/app/plugin/module_verify/
 
 ---
 
-## 21. 编码与提交规范
+## 9. 编码与提交规范
 
 - 工程约定以仓库根 `SKILL.md` 为准（§3 后端、§4 前端、§11 测试、§12 时间契约）；
 - 业务异常统一 `CustomException`；外部失败降级并记录；日志使用 loguru `{}` 占位符；
@@ -343,7 +343,7 @@ backend/app/plugin/module_verify/
 
 ---
 
-## 8. 安全架构
+## 10. 安全架构
 
 | 威胁 | 架构对策 |
 |---|---|
@@ -363,7 +363,7 @@ backend/app/plugin/module_verify/
 
 ---
 
-## 19. 安全与威胁模型
+## 11. 安全与威胁模型
 
 | 威胁 | 对策 |
 |---|---|

@@ -5,7 +5,7 @@
 
 ---
 
-### 6.2 Agent 运行时
+## 1. Agent 运行时概览
 
 ```text
 BLOCK：归一化 + 词法召回 + 记忆/RAG 候选合并
@@ -20,13 +20,13 @@ EMIT：写行结果 + trace + SSE
 
 ---
 
-## 7. Agent 运行时
+## 2. Agent 运行时（环内细节）
 
-### 7.1 定位
+### 2.1 定位
 
 单 Agent，一行一次图执行。不是开放式 ReAct：不要求自由 Thought；规划由状态机/计划产物承担，Reasoning 由规则内核承担，模型只做 Act/Observe。
 
-### 7.2 环内状态
+### 2.2 环内状态
 
 ```jsonc
 {
@@ -40,7 +40,7 @@ EMIT：写行结果 + trace + SSE
 }
 ```
 
-### 7.3 上下文构造
+### 2.3 上下文构造
 
 只允许包含：
 
@@ -53,7 +53,7 @@ EMIT：写行结果 + trace + SSE
 
 禁止：原始大 JSON、其他行、密钥、历史作业全文、任何“建议结论”。裁剪顺序：先删最旧 observation，再截候选 Top-K。
 
-### 7.4 受控规划
+### 2.4 受控规划
 
 计划 schema：
 
@@ -76,7 +76,7 @@ EMIT：写行结果 + trace + SSE
 - replay 直接重放计划，不重新规划；
 - 计划无效：丢弃并记 `AGENT_OUTPUT_INVALID`，退回普通 EXPAND。
 
-### 7.5 动作与观察
+### 2.5 动作与观察
 
 ```jsonc
 { "tool": "search_entity", "args": { "name": "ACME 贸易", "country": "CN" } }
@@ -96,7 +96,7 @@ Observation：
 
 规则：非白名单不执行；verdict/AUTO 字段丢弃并记 `verdict_attempt`；工具结果截断后回灌；工具输出视为数据；重复 `(tool,args)` 第二次终止。
 
-### 7.6 工具契约
+### 2.6 工具契约
 
 | 工具 | 输入 | 输出 | 超时 | 约束 |
 |---|---|---|---|---|
@@ -109,7 +109,7 @@ Observation：
 
 通用：5 个基础工具 + 1 个可选语义工具；幂等、无副作用、结构化错误、单行工具调用 ≤12、结果裁剪。
 
-### 7.7 终止矩阵
+### 2.7 终止矩阵
 
 以下预算均为**单行跨轮累计**；工具与模型调用次数不因子图重入而重置。
 
@@ -131,7 +131,7 @@ Observation：
 
 ---
 
-### 7.10 Agent Spec 与 Prompt Registry（轻量）
+### 2.8 Agent Spec 与 Prompt Registry（轻量）
 
 **Agent Spec** 至少包含：
 
@@ -157,7 +157,7 @@ Observation：
 3. Prompt 变更必须附评测报告；完整审批/状态机为设计预留；
 4. Replay 只读 trace 与版本快照，不重新解析 Prompt。
 
-### 7.11 图执行与状态边界（LangGraph）
+### 2.9 图执行与状态边界（LangGraph）
 
 - **使用范围**：单行一次图执行，节点固定为 `BLOCK/DECIDE/PLAN/EXPAND/EMIT`；条件边只处理终止与重入，不跨行、不跨作业共享图状态。
 - **不用 checkpointer**：状态真源是 `verify_trace`，行结束即释放；不引入第二套图快照，避免 trace 与内存状态双写不一致。
@@ -170,7 +170,7 @@ Observation：
 
 ---
 
-## 10. Model Gateway
+## 3. Model Gateway
 
 接口：`complete(messages, tools, budget, auth) -> {content, tool_calls, usage, model_version, provider_request_id, fallback}`。
 
@@ -190,7 +190,7 @@ Observation：
 
 ---
 
-## 11. Tool Gateway
+## 4. Tool Gateway
 
 接口：`invoke(tool, args, auth, budget) -> observation`。
 
@@ -226,9 +226,9 @@ MCP 服务端复用同一 Tool Gateway 与工具契约，不复制业务逻辑�
 
 ---
 
-### 7.9 Trace 与 Replay
+## 5. Trace 与 Replay
 
-Trace 必填字段见 §4。写入策略：每行 buffer（≤6 步），进入 EMIT 前一次性写入；失败重试 1 次，仍失败 → `UNABLE + TRACE_WRITE_FAILED`。
+Trace 必填字段见 [01-domain-model.md §2](./01-domain-model.md)。写入策略：每行 buffer（≤6 步），进入 EMIT 前一次性写入；失败重试 1 次，仍失败 → `UNABLE + TRACE_WRITE_FAILED`。
 
 重试与 trace：
 
@@ -248,17 +248,17 @@ Replay：
 
 ---
 
-## 13. 可观测
+## 6. 可观测
 
-### 13.1 Trace
+### 6.1 Trace
 
 字段：`trace_id / job_id / row_id / step_no / phase / tool / tool_version / model_version / elapsed_ms / tokens / error_code / termination_reason`。
 
-### 13.2 Metrics
+### 6.2 Metrics
 
 成功率、P50/P95、token/行、成本、工具错误率、降级率、行级重试率/重试成功率、复核率、记忆命中率、RAG/文档 RAG 命中率、计划步数、badcase 归因覆盖率、迭代回归通过率、MCP 调用成功率/拒绝率。
 
-### 13.3 轨迹指标
+### 6.3 轨迹指标
 
 | 指标 | 定义 | 数据来源 |
 |---|---|---|
@@ -271,7 +271,7 @@ Replay：
 
 ---
 
-### 13.6 遥测契约
+### 6.4 遥测契约
 
 | 指标 | 类型 | 单位 | 标签 |
 |---|---|---|---|
@@ -291,7 +291,7 @@ Replay：
 
 ---
 
-## 9. 可观测与评测
+## 7. 可观测与评测
 
 | 能力 | 内容 |
 |---|---|
@@ -315,11 +315,11 @@ Replay：
 
 ---
 
-### 13.4 告警与 SLO
+### 7.1 告警与 SLO
 
 设计预留，本期不实现。基础健康检查、错误日志、错误码仍必须符合工程规范。
 
-### 13.5 缓存策略（Redis）
+### 7.2 缓存策略（Redis）
 
 | 项 | 规则 |
 |---|---|

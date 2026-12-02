@@ -1,6 +1,6 @@
 # 设计文档索引
 
-> 由 HLD / LLD 拆分并合并而来；原章节号保留在每篇文档内用于溯源。
+> 由 HLD / LLD 拆分并合并而来；每篇文档已按主题连续编号，HLD/LLD 原章节号仅保留在文首“来源”行用于溯源。
 > 上位：[architecture.md](../architecture.md)｜决策：[decisions/README.md](../decisions/README.md)
 
 | 文档 | 主题 | 来源 |

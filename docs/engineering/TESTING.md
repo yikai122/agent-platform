@@ -59,7 +59,7 @@ uv run ruff check .
 |---|---|---|
 | 后端模块 | `controller.py/service.py/crud.py/model.py/schema.py` 固定文件划分；模块根 `plugin.toml`；不改脚手架核心 | `SKILL.md` §3 |
 | 分层与依赖 | `controller → service/executor → agent/eval → adapters → kernel`；禁止反向 import | `SKILL.md` §3 + design/00-architecture.md |
-| 内核纯度 | `kernel/` 只依赖标准库与自身；禁止 `fastapi/sqlalchemy/httpx/app.*`；由 `tests/test_module_verify_arch.py` 守卫 | design/00-architecture.md + architecture.md §1.3 |
+| 内核纯度 | `kernel/` 只依赖标准库与自身；禁止 `fastapi/sqlalchemy/httpx/app.*`；由 `tests/test_module_verify_arch.py` 守卫 | design/00-architecture.md §1.3 |
 | 路由 | 插件由 `app/core/discover.py` 自动挂载；不改 `app/api/v1/routers.py` | `SKILL.md` §3 + 仓库插件机制 |
 | 响应/异常 | `SuccessResponse` + `ResponseSchema[T]`；业务错误 `CustomException`；参数校验 422 | `SKILL.md` §3 |
 | 权限 | 控制器 `Security(AuthPermission([...]))`；前端 `v-hasPerm`；前后端标识一致 | `SKILL.md` §3/§4 |
@@ -449,7 +449,7 @@ uv run ruff check .
 | AC-24 | 文档 RAG 默认关闭、开/关判定一致、引用可回指、索引可重建；recall@5 ≥0.80、citation_hit_rate ≥0.90、no_citation_rate=0；不产生 AUTO |
 | AC-25 | MCP 只读工具服务契约/鉴权/限流/审计通过；服务不可用不影响主链路 |
 | AC-26 | 演示自证 5/5：3 次点击到判定+trace；1 次点击到评测数字；1 次点击到版本/成本/延迟；1 次点击到权限/降级/错误态；1 次点击到文档 RAG 引用与 MCP tools/list |
-| AC-27 | 自研/底座边界可区分：design/00-architecture.md §4.3 矩阵与自研文件清单齐全；演示路径只指向自研模块 |
+| AC-27 | 自研/底座边界可区分：design/00-architecture.md §4.2 矩阵与自研文件清单齐全；演示路径只指向自研模块 |
 | AC-28 | 并发容量通过：20 只读 + 2 作业 + 4 行并发；超限明确排队/429；无 5xx；演示重跑限流生效 |
 | AC-29 | A/B 通过：离线同集与作业级分流结果可复跑；同一作业不混版本；样本量不足或错配 >0 不给结论 |
 | AC-30 | 重试通过：行级重试仅对可重试原因码生效，次数/退避/预算受控；业务失败不重试；作业状态机无 RETRYING；作业级恢复通过 `retry_of` 新 job，旧 trace 保留 |

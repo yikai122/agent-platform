@@ -75,12 +75,14 @@ L2 方案至少包含：改动内容、影响面、兼容性、迁移与回滚�
 
 | 范围 | 命令 |
 |---|---|
-| 后端静态检查 | `uv run ruff check` |
+| 后端静态检查（自有代码） | `uv run ruff check app/plugin/module_verify/` |
 | 后端测试 | `uv run pytest -q` |
 | 数据库迁移 | `uv run main.py revision` / `upgrade`，并验证 `downgrade -1` |
 | 前端类型 | `pnpm type-check` |
 | 前端测试 | `pnpm test` |
 | 前端构建 | `pnpm build:prod` |
+
+> 静态检查只覆盖自有代码（`app/plugin/module_verify/`）。脚手架官方文件自带历史 lint 债务（官方 CI 本身在 ruff 步骤失败），不纳入本项目门禁，也不为通过门禁去批量改写官方文件。
 
 交付必须附命令与真实输出，不得只写"已通过"；未覆盖项与回滚点必须列出。
 评测改动额外附复跑命令、报告 diff、样本范围与统计口径。

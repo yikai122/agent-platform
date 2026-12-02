@@ -20,10 +20,27 @@ import { describe, it, expect, vi } from "vitest";
 // `router/routes.ts` 直接 import 了各视图与 Layout，这些 .vue 依赖构建期的自动导入
 // （unplugin-auto-import / unplugin-vue-components），单测环境无法求值。本用例只校验
 // 路由记录的**结构**，故把视图全部替换为桩，避免拉起整条组件依赖链。
+if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+}
+
 vi.mock("@/layouts/index.vue", () => ({ default: { name: "AppLayout" } }));
+// i18n 会经 @utils 反向引用 @/router，形成 router/routes → locales → utils → router 的环，
+// 单测里会把 staticRoutes 求值成 undefined。本用例只校验路由结构，直接用桩替换 $t。
+vi.mock("@/locales", () => ({ $t: (key: string) => key }));
 vi.mock("@views/dashboard/workplace/index.vue", () => ({
   default: { name: "DashboardWorkplace" },
 }));
+vi.mock("@views/module_monitor/cache/index.vue", () => ({ default: { name: "DashboardCache" } }));
 vi.mock("@views/dashboard/analysis/index.vue", () => ({ default: { name: "DashboardAnalysis" } }));
 vi.mock("@views/dashboard/home/index.vue", () => ({ default: { name: "DashboardHome" } }));
 vi.mock("@views/redirect/index.vue", () => ({ default: { name: "RedirectView" } }));

@@ -74,6 +74,12 @@ vi.mock("@/api/module_system/auth", () => ({
 
 import { HttpError, handleError, request } from "@/utils/http";
 
+// notifyError 对相同文案有 1.5s 去重（见 utils/http）。用例串行执行时，前一条用例
+// 已经提示过的同文案会被去重窗口挡掉，导致“按状态码兜底”的断言拿不到调用记录。
+// 让 Date.now 单调递增，保证每次提示都落在去重窗口之外。
+let fakeNow = 0;
+vi.spyOn(Date, "now").mockImplementation(() => (fakeNow += 2_000));
+
 // ────────────── adapter 脚手架 ──────────────
 
 type Preset =

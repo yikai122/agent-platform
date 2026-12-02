@@ -5,12 +5,13 @@
 | 项 | 内容 |
 |---|---|
 | 文档编号 | AGP-LLD-001 |
-| 版本 | v4.4 |
+| 版本 | v4.5 |
 | 状态 | 评审稿 |
 | 日期 | 2026-12-02 |
 | 上游 | [SRS.md](./SRS.md)、[HLD.md](./HLD.md) |
 | 下游 | [TEST.md](./TEST.md)、[PLAN.md](../PLAN.md) |
 
+> v4.5：响应信封示例对齐脚手架实际约定（成功业务码 0），与前端 `ResultEnum.SUCCESS=0` 一致。
 > v4.4：补行状态字段、幂等与去重契约、OpenAPI/SSE 契约、遥测契约、迁移回填与评测协议；对齐配置优先级与插件布局说明。
 > v4.3：补行级重试契约（attempt 字段、退避、预算）、作业级 retry_of、trace/replay 与 SSE 口径。
 > v4.2：补 LangGraph 状态边界（§7.11）、Redis 缓存策略（§13.5）与 RAG 默认参数校准说明。
@@ -112,8 +113,13 @@ backend/app/plugin/module_verify/
 ### 2.1 响应信封
 
 ```json
-{ "code": 200, "msg": "操作成功", "data": {}, "status_code": 200, "success": true }
+{ "code": 0, "msg": "成功", "data": {}, "status_code": 200, "success": true }
 ```
+
+- `code` 是业务码，成功默认取 `RET.OK.code=0`；`status_code` 才是 HTTP 状态码。
+- 前端 `ResultEnum.SUCCESS=0`，与后端默认成功码一致。
+- `msg` 可由控制器覆盖（如探针返回 `pong`），默认值为 `RET.OK.msg="成功"`。
+- `RET.SUCCESS=(200, "操作成功")` 仅用于需要显式 200 业务码的场景，默认成功响应使用 `RET.OK`。
 
 所有接口声明 `response_model=ResponseSchema[T]`，返回 `SuccessResponse(data=..., msg=...)`；控制器使用 `APIRouter(route_class=OperationLogRoute, tags=[...])` 记录操作日志。
 

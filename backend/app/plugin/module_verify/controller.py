@@ -24,5 +24,5 @@ async def verify_ping_controller(
     """探针接口：验证插件发现、权限码与统一响应包装是否生效。"""
     return SuccessResponse(
         data={"pong": True, "username": auth.user.username},
-        msg="pong",
+        msg="探针正常",
     )

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# 根级提交信息校验：交由 commitlint（@commitlint/config-conventional）执行
+# 规则来源：frontend/web/commitlint.config.cjs（脚手架自带，MIT）
+set -u
+
+msg_file="${1:-}"
+[ -z "$msg_file" ] && exit 0
+
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+
+commitlint_bin="frontend/web/node_modules/.bin/commitlint"
+config="frontend/web/commitlint.config.cjs"
+
+if [ ! -x "$commitlint_bin" ]; then
+  echo "[commit-msg] 未安装 commitlint（frontend/web 依赖缺失），跳过校验"
+  exit 0
+fi
+
+"$commitlint_bin" --config "$config" --edit "$msg_file"

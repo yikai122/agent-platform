@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import pytest
 from types import SimpleNamespace
+
+import pytest
 
 from app.core.exceptions import CustomException
 from app.modules.system.auth.service import CaptchaService, LoginService
@@ -33,6 +34,7 @@ def test_build_login_out() -> None:
 
 async def test_captcha_state(monkeypatch: pytest.MonkeyPatch) -> None:
     import json
+
     import app.modules.system.auth.service as mod
     class R:
         def __init__(self,v): self.v=v; self.sets=[]
@@ -74,7 +76,7 @@ async def test_logout(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_build_session_dict(monkeypatch: pytest.MonkeyPatch) -> None:
     from types import SimpleNamespace
-    user=SimpleNamespace(id=1,is_superuser=False,status=0,name="N",username="u",dept_id=2,mobile=None,email=None,gender=None,avatar=None,last_login=1)
+    user=SimpleNamespace(id=1,is_superuser=False,status=0,name="N",username="u",dept_id=2,mobile=None,email=None,gender=None,avatar=None,last_login=1,password="hashed")
     ua=SimpleNamespace(os=SimpleNamespace(family="Mac"),user_agent=SimpleNamespace(family="Safari"))
     out=LoginService._build_session_dict(user,"s",["p"],[1],"1.1.1.1","loc",ua,"password")
     assert out["os"]=="Mac" and out["browser"]=="Safari" and out["permissions"]==["p"]

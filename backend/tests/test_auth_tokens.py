@@ -27,7 +27,7 @@ class RedisCURD:
 
 
 def _user():
-    return SimpleNamespace(id=1, username="u", name="U", avatar=None, is_superuser=False, status=0, dept_id=None, mobile=None, email=None, gender=0, last_login=None, roles=[])
+    return SimpleNamespace(id=1, username="u", name="U", avatar=None, is_superuser=False, status=0, dept_id=None, mobile=None, email=None, gender=0, last_login=None, password="hashed", roles=[])
 
 
 def _patch_token(monkeypatch, user_override=None):

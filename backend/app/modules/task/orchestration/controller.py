@@ -72,12 +72,7 @@ async def get_detail_controller(
     return SuccessResponse(data=await _service(auth, db).detail(id), msg="查询编排详情成功")
 
 
-@OrchestrationRouter.post(
-    "/create",
-    status_code=status.HTTP_201_CREATED,
-    summary="创建编排",
-    response_model=ResponseSchema[OrchestrationDetailSchema],
-)
+@OrchestrationRouter.post("/create", status_code=status.HTTP_201_CREATED, summary="创建编排", response_model=ResponseSchema[OrchestrationDetailSchema])
 async def create_controller(
     auth: Annotated[AuthSchema, Security(AuthPermission([f"{P}:create"]))],
     db: Annotated[AsyncSession, Depends(db_getter)],

@@ -116,6 +116,18 @@ class _FakeRedis:
         self.closed = True
 
 
+@pytest.fixture
+def fake_redis(monkeypatch: pytest.MonkeyPatch):
+    """get_value 等内部会用真实 Redis 构造函数新建客户端，单元测试统一绑定到 fake。"""
+
+    def _make(**kwargs: Any) -> _FakeRedis:
+        fake = _FakeRedis(**kwargs)
+        monkeypatch.setattr(browser_module, "Redis", lambda **_kw: fake)
+        return fake
+
+    return _make
+
+
 async def test_list_databases_parses_keyspace() -> None:
     redis = _FakeRedis(
         keyspace={
@@ -162,8 +174,8 @@ async def test_scan_keys_other_db_uses_temp_client_and_closes(monkeypatch: pytes
     assert created[0][1].closed is True, "临时客户端用完后必须关闭"
 
 
-async def test_get_value_string_and_truncation() -> None:
-    redis = _FakeRedis(
+async def test_get_value_string_and_truncation(fake_redis) -> None:
+    redis = fake_redis(
         types={"plain": "string", "long": "string"},
         ttls={"plain": -1, "long": 60},
         sizes={"plain": 5},
@@ -178,8 +190,8 @@ async def test_get_value_string_and_truncation() -> None:
     assert isinstance(long_value.value, str) and len(long_value.value) <= 4000
 
 
-async def test_get_value_masks_sensitive_keys() -> None:
-    redis = _FakeRedis(
+async def test_get_value_masks_sensitive_keys(fake_redis) -> None:
+    redis = fake_redis(
         types={"fastapiadmin:access_token:1": "string"},
         ttls={"fastapiadmin:access_token:1": 120},
         values={"fastapiadmin:access_token:1": "real-token"},
@@ -191,14 +203,14 @@ async def test_get_value_masks_sensitive_keys() -> None:
     assert ("get", "fastapiadmin:access_token:1") not in redis.ops, "敏感键不应读取值"
 
 
-async def test_get_value_missing_key_raises() -> None:
-    redis = _FakeRedis(types={})
+async def test_get_value_missing_key_raises(fake_redis) -> None:
+    redis = fake_redis(types={})
     with pytest.raises(CustomException):
         await RedisBrowserService.get_value(redis, db=0, key="nope")  # type: ignore[arg-type]
 
 
-async def test_get_value_hash_list_zset_stream() -> None:
-    redis = _FakeRedis(
+async def test_get_value_hash_list_zset_stream(fake_redis) -> None:
+    redis = fake_redis(
         types={"h": "hash", "l": "list", "z": "zset", "s": "stream"},
         ttls={"h": -1, "l": -1, "z": -1, "s": -1},
         values={
@@ -218,8 +230,8 @@ async def test_get_value_hash_list_zset_stream() -> None:
     assert stream_value.value == [{"id": "1-0", "fields": {"level": "INFO"}}]
 
 
-async def test_get_value_memory_usage_failure_is_tolerated() -> None:
-    redis = _FakeRedis(types={"k": "string"}, values={"k": "v"}, memory_usage_error=True)
+async def test_get_value_memory_usage_failure_is_tolerated(fake_redis) -> None:
+    redis = fake_redis(types={"k": "string"}, values={"k": "v"}, memory_usage_error=True)
     value = await RedisBrowserService.get_value(redis, db=0, key="k")  # type: ignore[arg-type]
     assert value.size is None
     assert value.value == "v"

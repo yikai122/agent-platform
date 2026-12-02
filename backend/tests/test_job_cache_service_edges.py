@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
 
 import pytest
 
+import app.modules.monitor.cache.browser as B
 from app.core.exceptions import CustomException
 from app.modules.task.cronjob.job.service import JobService
-import app.modules.monitor.cache.browser as B
 
 
 def test_job_service_edges(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -29,7 +28,7 @@ def test_job_service_edges(monkeypatch: pytest.MonkeyPatch) -> None:
         asyncio.run(svc.delete_job_log([]))
 
 
-async def test_cache_browser_edges() -> None:
+async def test_cache_browser_edges(monkeypatch: pytest.MonkeyPatch) -> None:
     assert B._text(b"abc")[0] == "abc"
     with pytest.raises(CustomException):
         await B.RedisBrowserService.get_value(None, db=0, key="")
@@ -41,5 +40,6 @@ async def test_cache_browser_edges() -> None:
         async def get(self, k): return b"x"
         async def ttl(self, k): return -1
         async def memory_usage(self, k): return 1
+    monkeypatch.setattr(B, "Redis", lambda **kwargs: R())
     out = await B.RedisBrowserService.get_value(R(), db=0, key="k")
     assert out is not None

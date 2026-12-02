@@ -1,6 +1,6 @@
 """名单核验数据模型（M2 主链路）。
 
-表结构与字段以 LLD §4 为准；公共字段（id/uuid/is_deleted/created_time 等）
+表结构与字段以 docs/design/01-domain-model.md §2 为准；公共字段（id/uuid/is_deleted/created_time 等）
 由 ``ModelMixin`` 提供，这里只声明业务字段。
 """
 

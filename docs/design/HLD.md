@@ -5,12 +5,13 @@
 | 项 | 内容 |
 |---|---|
 | 文档编号 | AGP-HLD-001 |
-| 版本 | v4.4 |
+| 版本 | v4.5 |
 | 状态 | 评审稿 |
 | 日期 | 2026-12-02 |
 | 上游 | [SRS.md](./SRS.md) |
 | 下游 | [LLD.md](./LLD.md)、[TEST.md](./TEST.md)、[PLAN.md](../PLAN.md) |
 
+> v4.5：新增 ADR-25，明确表结构参考 Agno、运行时不依赖 Agno。
 > v4.4：补 ADR 元数据规则与行状态机引用。
 > v4.3：补行级重试与作业级 retry_of 的架构位置；作业状态机不新增 RETRYING。
 > v4.2：补前端架构（§4.4）；模块树收敛到 LLD §1；工程规范与能力归属各留唯一真源。
@@ -56,6 +57,7 @@
 - 模型只做 Act（选工具）与 Observe（读结构化结果），判定由规则内核负责；
 - 记忆与 RAG 只产候选，最高进 `MULTI`；
 - 与底座 AI 子系统边界：`modules/ai` 的 agno 会话能力保持不变，LangGraph 作为独立编排依赖与 agno 共存，不替换也不改写既有会话/知识库代码；
+- 表结构设计可参考 Agno 的 `traces/spans/evals/knowledge` 拆分，但 verify 不使用 `agno_*` 表、不依赖 Agno 的 session/workflow 抽象（ADR-25）；
 - 本项目是批量受控 Agent，不做会话多轮；问一问为单次只读，不保存跨轮上下文；
 - 不使用底座工作流编排引擎承载 Agent 环（该引擎为无环 DAG），Agent 环由 LangGraph 实现；
 - Multi-Agent、开放式 ReAct 不做；MCP 只做只读工具出口，不承载 Agent 环、不做写入、不参与判定。
@@ -489,6 +491,7 @@ EMIT：写行结果 + trace + SSE
 | ADR-22 | 文档 RAG 只做只读问答旁路 | 满足私域知识问答场景；不参与判定，避免索引漂移破坏可复算 |
 | ADR-23 | MCP 只做只读工具出口，不做主链路依赖 | 提升集成叙事与外部复用；不承载 Agent 环，避免协议故障影响作业 |
 | ADR-24 | A/B 采用离线同集 + 作业级稳定分流 | 不引入实时流量网关；同一作业不混版本，结果可复算 |
+| ADR-25 | 表结构参考 Agno，运行时不依赖 Agno | 借鉴 `traces/spans/evals/knowledge` 的表拆分与字段命名；verify 的状态、判定、RAG、评测、编排仍由自研模块与 LangGraph 承载；只借鉴概念，不拷贝代码 |
 
 ---
 

@@ -5,12 +5,15 @@
 | 项 | 内容 |
 |---|---|
 | 文档编号 | AGP-LLD-001 |
-| 版本 | v4.5 |
+| 版本 | v4.8 |
 | 状态 | 评审稿 |
 | 日期 | 2026-12-02 |
 | 上游 | [SRS.md](./SRS.md)、[HLD.md](./HLD.md) |
 | 下游 | [TEST.md](./TEST.md)、[PLAN.md](../PLAN.md) |
 
+> v4.8：明确表结构参考 Agno、运行时不依赖 Agno（HLD ADR-25）。
+> v4.7：补核心表 Mermaid ER 图（当前已实现 4 张表）。
+> v4.6：公共审计字段命名对齐脚手架（`created_time/updated_time/created_id` 等），修正文档漂移。
 > v4.5：响应信封示例对齐脚手架实际约定（成功业务码 0），与前端 `ResultEnum.SUCCESS=0` 一致。
 > v4.4：补行状态字段、幂等与去重契约、OpenAPI/SSE 契约、遥测契约、迁移回填与评测协议；对齐配置优先级与插件布局说明。
 > v4.3：补行级重试契约（attempt 字段、退避、预算）、作业级 retry_of、trace/replay 与 SSE 口径。
@@ -167,27 +170,95 @@ backend/app/plugin/module_verify/
 
 | 表 | 关键字段 |
 |---|---|
-| `verify_job` | id, uuid, name, status, total_rows, data_source, data_date, data_version, dataset_version, rule_version, agent_version, prompt_version, prompt_hash, model_version, tool_versions(JSON), index_version, embedding_version, trace_schema_version, config_snapshot(JSON), run_mode, replay_of, retry_of, cancel_requested, model_calls, tool_calls, embedding_calls, prompt_tokens, completion_tokens, total_tokens, estimated_cost, elapsed_ms, created_by, created_at, finished_at |
+| `verify_job` | id, uuid, name, status, total_rows, data_source, data_date, data_version, dataset_version, rule_version, agent_version, prompt_version, prompt_hash, model_version, tool_versions(JSON), index_version, embedding_version, trace_schema_version, config_snapshot(JSON), run_mode, replay_of, retry_of, cancel_requested, model_calls, tool_calls, embedding_calls, prompt_tokens, completion_tokens, total_tokens, estimated_cost, elapsed_ms, created_id, created_time, finished_at |
 | `verify_row` | id, job_id, row_no, raw_name, raw_country, verdict, reason_code, status(PENDING/RUNNING/RETRY_WAIT/COMPLETED/FAILED_FINAL/SKIPPED), lei, matched_name, matched_jurisdiction, score, candidate_source, rule_version, data_source, data_version, index_version, dataset_version, trace_id, attempt_no, max_attempts, retry_reason, evidence(JSON), review_status, decided_at |
-| `verify_trace` | id, trace_id, job_id, row_id, attempt_no, step_no, iteration, phase(rule/plan/act/observe/decision), decided_by(rule/model/tool), tool, tool_version, input(JSON), output(JSON), observation_digest(JSON), decision(JSON), verdict_attempt(bool), prompt_tokens, completion_tokens, total_tokens, error_code, termination_reason, elapsed_ms, created_at |
-| `verify_decision` | id, row_id, from_verdict, to_verdict, operator_id, reason, created_at（只追加） |
-| `verify_alias` | id, raw_name, alias_name, country, lei, source_decision_id, confidence, status(active/revoked), expires_at, created_by, created_at, revoked_at, revoke_reason |
-| `verify_embedding` | id, entity_key, name, country, lei, embedding(vector), model_version, index_version, source(gleif/alias), status, created_at |
-| `verify_dataset` | id, dataset_id, name, source, version, snapshot_path, checksum, record_count, truth_source, labeler, reviewer, license, status, created_at |
-| `verify_eval_report` | id, report_id, dataset_version, baseline_versions(JSON), candidate_versions(JSON), metrics(JSON), ablation(JSON), failure_injection(JSON), conclusion, report_path, created_by, created_at |
-| `verify_badcase` | id, source(eval/override/unable/low_score), job_id, row_id, trace_id, expected, actual, attribution(enum), attribution_note, status(open/attributed/fixed/wontfix), created_by, created_at, updated_at |
-| `verify_iteration` | id, change_id, change_type(prompt/tool/rule/threshold/model), change_scope(JSON), badcase_ids(JSON), expected_impact, owner_id, baseline_versions(JSON), candidate_versions(JSON), status(draft/regressing/passed/failed/active/rolled_back), experiment_id, variant, assignment_key, sample_size, created_at |
-| `verify_iteration_report` | id, report_id, iteration_id, attribution_stats(JSON), change_list(JSON), regression(JSON), comparison(JSON), conclusion, report_path, created_by, created_at |
-| `verify_document` | id, doc_id, name, source, version, checksum, parse_status, chunk_count, index_version, status, created_by, created_at |
+| `verify_trace` | id, trace_id, job_id, row_id, attempt_no, step_no, iteration, phase(rule/plan/act/observe/decision), decided_by(rule/model/tool), tool, tool_version, input(JSON), output(JSON), observation_digest(JSON), decision(JSON), verdict_attempt(bool), prompt_tokens, completion_tokens, total_tokens, error_code, termination_reason, elapsed_ms, created_time |
+| `verify_decision` | id, row_id, from_verdict, to_verdict, operator_id, reason, created_time（只追加） |
+| `verify_alias` | id, raw_name, alias_name, country, lei, source_decision_id, confidence, status(active/revoked), expires_at, created_id, created_time, revoked_at, revoke_reason |
+| `verify_embedding` | id, entity_key, name, country, lei, embedding(vector), model_version, index_version, source(gleif/alias), status, created_time |
+| `verify_dataset` | id, dataset_id, name, source, version, snapshot_path, checksum, record_count, truth_source, labeler, reviewer, license, status, created_time |
+| `verify_eval_report` | id, report_id, dataset_version, baseline_versions(JSON), candidate_versions(JSON), metrics(JSON), ablation(JSON), failure_injection(JSON), conclusion, report_path, created_id, created_time |
+| `verify_badcase` | id, source(eval/override/unable/low_score), job_id, row_id, trace_id, expected, actual, attribution(enum), attribution_note, status(open/attributed/fixed/wontfix), created_id, created_time, updated_time |
+| `verify_iteration` | id, change_id, change_type(prompt/tool/rule/threshold/model), change_scope(JSON), badcase_ids(JSON), expected_impact, owner_id, baseline_versions(JSON), candidate_versions(JSON), status(draft/regressing/passed/failed/active/rolled_back), experiment_id, variant, assignment_key, sample_size, created_time |
+| `verify_iteration_report` | id, report_id, iteration_id, attribution_stats(JSON), change_list(JSON), regression(JSON), comparison(JSON), conclusion, report_path, created_id, created_time |
+| `verify_document` | id, doc_id, name, source, version, checksum, parse_status, chunk_count, index_version, status, created_id, created_time |
 | `verify_doc_chunk` | id, doc_id, chunk_no, content, page_no, offset, embedding(vector), index_version, status |
-| `verify_mcp_call` | id, caller_id, tool, args_digest, result_status, elapsed_ms, trace_id, created_at |
-| `verify_demo_seed` | id, seed_version, dataset_id, dataset_version, job_id, eval_report_id, iteration_report_id, status, created_at |
+| `verify_mcp_call` | id, caller_id, tool, args_digest, result_status, elapsed_ms, trace_id, created_time |
+| `verify_demo_seed` | id, seed_version, dataset_id, dataset_version, job_id, eval_report_id, iteration_report_id, status, created_time |
+
+**核心表 ER 图（当前已实现）**
+
+```mermaid
+erDiagram
+    verify_job ||--o{ verify_row : "1:N (job_id)"
+    verify_job ||--o{ verify_trace : "1:N (job_id)"
+    verify_row ||--o{ verify_trace : "1:N (row_id)"
+    verify_row ||--o{ verify_decision : "1:N (row_id)"
+
+    verify_job {
+        int id PK
+        string uuid UK
+        string name
+        string status
+        int total_rows
+        string run_mode
+        int created_id
+        datetime created_time
+        datetime finished_at
+    }
+
+    verify_row {
+        int id PK
+        int job_id FK
+        int row_no
+        string raw_name
+        string raw_country
+        string verdict "AUTO/MULTI/UNABLE"
+        string reason_code
+        string status
+        string lei
+        float score
+        string candidate_source
+        int attempt_no
+        datetime decided_at
+    }
+
+    verify_trace {
+        int id PK
+        string trace_id
+        int job_id FK
+        int row_id FK
+        int attempt_no
+        int step_no
+        string phase
+        string decided_by
+        string tool
+        string tool_version
+        int total_tokens
+        string termination_reason
+        datetime created_time
+    }
+
+    verify_decision {
+        int id PK
+        int row_id FK
+        string from_verdict
+        string to_verdict
+        int operator_id
+        string reason
+        datetime created_time
+    }
+```
+
+> 图中只画已建表的 4 张核心表；其余 11 张设计表见上表，待对应里程碑落地后再补关系。`verify_trace` 是 replay 唯一真源，`verify_decision` 只追加。
 
 设计预留表（本期不建或建表但明确未使用）：`verify_review`、`verify_shadow_run`。
 
 规则：
 
-- 所有业务表继承底座 `ModelMixin`；JSON 列用 `JSONType`；向量列用 pgvector 类型；
+- 所有业务表继承底座 `ModelMixin`；需要创建人/更新人审计时继承 `UserMixin`（自动提供 `created_id/updated_id/deleted_id` 与关系属性），也可按需显式声明 `created_id`；JSON 列用 `JSONType`；向量列用 pgvector 类型；
+- 公共审计列以脚手架为准：`ModelMixin` 提供 `created_time / updated_time / deleted_time`；`UserMixin` 提供 `created_id / updated_id / deleted_id` 及对应关系属性；`created_by / updated_by / deleted_by` 不是数据库列名；
+- 表结构设计参考 Agno 的 `traces/spans/evals/knowledge` 拆分，但不使用 `agno_*` 表；verify 表自持，运行时不依赖 Agno（HLD ADR-25）；
 - 软删除 `is_deleted`；审计只追加；
 - `verify_trace` 是 replay 唯一真源；
 - `verify_embedding` 的 `index_version` 必须与作业快照一致；
@@ -452,7 +523,7 @@ Replay：
 | `status` | `draft / eval / shadow / prod / retired`；本期只要求 `prod` 可用 |
 | `rollback_to` | 上一个可回滚版本 |
 
-**Prompt Registry** 至少包含：`prompt_id / version / hash / content_ref / change_reason / eval_report_ref / status / created_by / created_at`。
+**Prompt Registry** 至少包含：`prompt_id / version / hash / content_ref / change_reason / eval_report_ref / status / created_id / created_time`。
 
 规则：
 
@@ -678,7 +749,7 @@ MCP 服务端复用同一 Tool Gateway 与工具契约，不复制业务逻辑�
 
 ### 14.1 数据清单
 
-`verify_dataset` 必填：`dataset_id / source / version / snapshot_path / checksum / record_count / truth_source / labeler / reviewer / license / status / created_at`。
+`verify_dataset` 必填：`dataset_id / source / version / snapshot_path / checksum / record_count / truth_source / labeler / reviewer / license / status / created_time`。
 
 规则：
 
@@ -745,7 +816,7 @@ MCP 服务端复用同一 Tool Gateway 与工具契约，不复制业务逻辑�
 **badcase 采集**：
 
 - 来源：`eval / override / unable / low_score`；
-- 必填：`source / job_id / row_id / trace_id / expected / actual / created_at`；
+- 必填：`source / job_id / row_id / trace_id / expected / actual / created_time`；
 - 人工改判自动写入一条 `source=override` 的 badcase 候选，状态 `open`。
 
 **归因**：

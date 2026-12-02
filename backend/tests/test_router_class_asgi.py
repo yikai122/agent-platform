@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import json
-
-from fastapi import APIRouter, FastAPI, Form
+from fastapi import APIRouter, BackgroundTasks, FastAPI, Form
 from fastapi.responses import Response
 from fastapi.testclient import TestClient
 
@@ -31,6 +29,35 @@ def _app() -> FastAPI:
         return Response("plain", media_type="text/plain")
     app.include_router(r)
     return app
+
+
+def test_operation_log_keeps_existing_background_task(monkeypatch) -> None:
+    """操作日志改写 background 时必须保留业务 BackgroundTasks（如 verify 运行作业）。"""
+    import app.core.router_class as m
+
+    calls: list[str] = []
+
+    async def business_task() -> None:
+        calls.append("business")
+
+    async def log_task(log_data) -> None:
+        calls.append("log")
+
+    monkeypatch.setattr(m, "_write_operation_log_async", log_task)
+
+    app = FastAPI()
+    router = APIRouter(route_class=OperationLogRoute)
+
+    @router.post("/bg")
+    async def bg(background_tasks: BackgroundTasks) -> dict[str, bool]:
+        background_tasks.add_task(business_task)
+        return {"ok": True}
+
+    app.include_router(router)
+    with TestClient(app) as client:
+        assert client.post("/bg", json={}).status_code == 200
+
+    assert calls == ["business", "log"]
 
 
 def test_router_asgi_paths(monkeypatch) -> None:

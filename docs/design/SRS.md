@@ -3,16 +3,20 @@
 | 项 | 内容 |
 |---|---|
 | 文档编号 | AGP-SRS-001 |
-| 版本 | v1.2 |
-| 状态 | 初稿（待评审） |
-| 日期 | 2026-12-01 |
-| 适用系统版本 | 3.4.1 |
-| 关联文档 | [HLD](./HLD.md)、[LLD](./LLD.md)、[TEST](./TEST.md)、[PLAN](../PLAN.md)、[DESIGN-SPEC](../DESIGN-SPEC.md)、[COVERAGE-PLAN](../COVERAGE-PLAN.md) |
+| 版本 | v4.4 |
+| 状态 | 评审稿 |
+| 日期 | 2026-12-02 |
+| 适用系统版本 | 3.4.1 底座 + `module_verify` 插件 |
+| 关联文档 | [HLD](./HLD.md)、[LLD](./LLD.md)、[TEST](./TEST.md)、[PLAN](../PLAN.md) |
 
-> v1.1 起，名单核验的功能需求、业务流程、数据字典、界面需求与非功能需求已由原项目计划文档迁入本文件（§3.8、§4.5），本文件为需求唯一真源；原文档已完成拆分并删除。
-> v1.2：底座功能明细（AUTH/SYS/MON/TASK/AI/FILE/GEN）压缩为 §3.1 平台能力基线，本文只保留 `module_verify` 需求。
-
-> 编写依据：GB/T 8567《计算机软件文档编制规范》与 IEEE 1016 的精简实践。需求编号全局唯一，供 LLD 与 TEST 追溯。
+> v4.4：补行执行状态机、失败分类与可重试矩阵、幂等与去重（FR-BIZ-14）。
+> v4.3：新增 FR-BIZ-12 行级重试、FR-BIZ-13 作业级恢复；作业状态机不新增 RETRYING。
+> v4.2：版本对齐 HLD/LLD；工程规范清单收敛到 TEST §3、能力归属引用 HLD §4.3；无需求与验收口径变更。
+> v4.1：补 RAG 评测目标、A/B 需求（FR-ITER-07）、演示路径纳入文档 RAG/MCP、多轮边界与网关路由口径；修正跨文档漂移。
+> v4.0：按中小公司岗位口径重排重心。主线收敛为三件事：**可运行闭环、真实评测与效果迭代、生产化成本控制**；新增效果迭代能力域（§4.7）；Agent 基础工具集扩至 5 个；文档 RAG 只读问答与 MCP 只读工具服务以旁路纳入（§4.5、§4.16）；治理扩展从主线移入附录 A（§10）。结构仍按能力域组织，只定义“做什么、验收什么”，优先级、阶段与排期只保留在 [PLAN](../PLAN.md)。
+> v3.0：按脚手架 `SKILL.md` 与仓库工程规范重构；工程规范统一引用 `SKILL.md` §3 后端、§4 前端、§11 测试，不另立术语。
+> 本文件不定义实现；实现契约见 HLD/LLD。
+> 底座脚手架只作为承载与集成面，本项目的需求不得要求修改脚手架的路由、认证、RBAC、菜单与核心调度机制。
 
 ---
 
@@ -20,336 +24,739 @@
 
 ### 1.1 目的
 
-定义系统的功能需求、非功能需求、角色权限与验收标准，作为设计、开发、测试与验收的共同基线。
+定义权威主数据对齐 Agent 的功能需求、非功能需求、角色权限与验收标准，作为设计、开发、测试与验收的唯一需求基线。系统保证三件事：**数据真实可用**、**系统可运行可复现**、**效果可迭代可对比**。
 
 ### 1.2 范围
 
-**背景**：跨境业务的准入与供应商管理，需要逐行回答“名单里这家公司是不是它自称的那一家”。人工核对 3000 行约一周，换人结论就变；认错主体是合规事故，认不出只是慢。目标是在成熟企业级后台底座上集成 agent 工作流，把名单逐行对齐 GLEIF 权威主数据，输出三档结论与依据字段；改判可审计，系统可公网部署。
+**业务目标**：权威主数据对齐（Authoritative Master Data Alignment）。给定任意一份实体名单，逐行回答“名单里这家实体是不是它自称的那一家”。系统把导入名单逐行对齐权威主数据（首期为 GLEIF），输出 `AUTO / MULTI / UNABLE` 三档结论与依据字段；改判可审计、可回滚，系统可私有化部署。
 
-本系统由两部分组成：
+跨境准入与供应商名单核验是**首个落地场景**，不是能力边界：判定内核、Agent 运行时、评测与迭代闭环与具体场景解耦，新增数据域只增加适配器与规则配置，不改主链路（见 FR-INT-06）。
 
-1. **企业级后台底座**（FastapiAdmin 脚手架）：认证授权、系统管理、监控、定时任务、工作流编排、AI 助手、文件、代码生成。
-2. **名单核验智能体**（`module_verify` 插件）：在底座上以插件方式接入，用 agent 工作流对导入名单逐行核验并输出三档结论；需求明细见 §3.8。
+**系统边界**：
 
-**本期做**：名单导入、agent 工作流（含 EXPAND 有界环）、三档结论与依据、降级原因码、改判留痕与回滚、列表筛选、导出、权限、取消重跑、时间线 SSE、单行 trace、评测与成本计量、语义召回对照、知识库解释问答、预算阈值配置化。
+1. 底座脚手架提供认证、RBAC、菜单、文件、SSE、审计、AI 模型配置等平台能力；
+2. 本项目以插件与独立适配器方式接入，不修改脚手架核心代码；
+3. Agent 只参与候选补全与解释，不参与最终判定；判定由规则内核产出；
+4. RAG 只参与候选召回与只读解释，不参与判定；文档 RAG 仅用于只读问答，默认关闭；
+5. MCP 只作为只读工具出口，不作为主链路依赖；不承载 Agent 环、不做写入、不参与判定；
+6. 不采用 Multi-Agent，不做开放式 ReAct，不做容灾，不自建 BPM 审批引擎；
+7. 不做客户现场/驻场/POC/交付 SOP；只交付可运行、可复现、数据真实的系统；
+8. 首期只接 GLEIF 与人工别名，但参考数据访问必须抽象为适配器，换源不改主链路；
+9. 效果迭代是本期主线：badcase 采集、归因、改动登记、回归对比必须可执行、可复现（§4.7）；
+10. 治理扩展（完整审批流、双控、数据域、Shadow、SSO、多租户、SLO/告警）不在主线，统一见附录 A。
 
-**本期不做**：可视化拖拽工作流搭建器（类 n8n/Dify）、向量库或知识库作为判定主链路、多租户 SaaS、复杂 RBAC 矩阵、H5/小程序端、客户现场驻场类功能。
+能力归属（底座 / 自研）与自研文件清单见 [HLD §4.3](./HLD.md)；底座能力是集成面，不作为自研能力证明。
 
-### 1.3 术语与缩写
+**范围与阶段**：本期实现范围、设计预留与不做事项见 §8；具体里程碑、交付顺序与优先级见 [PLAN](../PLAN.md) 与本文件 §8.1 的映射。
+
+### 1.3 术语
 
 | 术语 | 说明 |
 |---|---|
-| RBAC | 基于角色的访问控制；权限点形如 `module_<域>:<子模块>:<动作>` |
-| 动态菜单路由 | 前端路由由后端 `sys_menu` 数据生成（mixed 模式与前端菜单合并） |
-| 会话快照 | 登录后写入 Redis 的 `SessionInfoSchema`，含权限、菜单、在线信息 |
-| 编排（Orchestration） | 画布式节点/边定义 + 内置处理器执行的工作流 |
-| 插件 | `backend/app/plugin/module_*` 目录，启动时自动发现并挂载路由 |
-| SSE / WS | Server-Sent Events / WebSocket，分别用于通知、健康流与 AI 流式对话 |
-| FR / NFR | 功能需求 / 非功能需求 |
-| 三档结论 | `AUTO`（自动通过）/ `MULTI`（多候选，需人工确认）/ `UNABLE`（无法判断） |
-| 依据字段 | 匹配名、LEI、辖区、分数、规则版本、数据日期 |
-| 错配 | 把 A 判成 B 并自动放行；本项目红线指标 |
-| 候选溢出 | 候选数超上限，降级为无法判断 |
-| trace | 单行阶段轨迹：每步工具调用、耗时、是否调用模型 |
-| fresh / replay | 首次执行调模型（可审计）/ 重跑按 trace 重放且不调模型（可复算） |
+| Agent | 单 Agent 受控运行时；模型只做工具选择与观察，不做判定 |
+| 判定内核 | `DECIDE` 规则，按固定阈值产出三档结论 |
+| 候选来源 | `lexical` / `semantic` / `memory` / `model`；只有 `lexical` 可进 `AUTO` |
+| 版本快照 | 核心 5 字段：`agent_version / prompt_version / model_version / rule_version / data_version`；扩展字段：`prompt_hash / tool_versions / index_version / embedding_version / dataset_version / trace_schema_version / config_snapshot`（见附录 A） |
+| Trace | 单行执行轨迹，replay 的唯一真源 |
+| Replay | 按 trace 重放，不调用模型、工具、嵌入或记忆检索 |
+| 数据清单 | Data Manifest：数据来源、版本、快照、校验和、记录数、负责人、许可与真值来源 |
+| 轨迹评测 | 对工具选择、参数、步数、无效调用、循环与终止原因做量化评估 |
+| 消融实验 | 同一数据集下对比 lexical-only / +model / +semantic / +memory 的质量、时延与成本 |
+| 失败注入 | 主动注入模型 429/超时、工具错误、索引不可用、trace 写失败，验证降级路径 |
+| 情节记忆 | 人工确认的别名记忆 |
+| 语义记忆 | 别名/实体的向量化记忆 |
+| Tool Gateway | 工具白名单、schema、超时、重试、幂等、结果裁剪、审计 |
+| Model Gateway | 模型路由、超时、重试、熔断、限流、配额、成本归因 |
+| 权威主数据对齐 | 将任意实体名单逐行对齐权威主数据并给出可解释结论的通用能力；名单核验是首个落地场景 |
+| badcase | 与真值或人工判定不一致、或质量不达标的样本；来源包括评测失败、人工改判、`UNABLE` 抽样、低分候选 |
+| 归因分类 | badcase 的原因分类闭集：`data / recall / tool / prompt / rule / threshold / model` |
+| 改动登记 | 对 prompt、工具、规则、阈值、模型的一次变更记录，含关联 badcase、影响范围与责任人 |
+| 效果迭代闭环 | badcase → 归因 → 改动 → 回归 → 前后对比 → 迭代报告的完整链路 |
+| 迭代报告 | 绑定改动前后版本的版本化对比报告，是发布前置证据 |
+| 基础工具 | 5 个只读工具：`search_entity / lookup_lei / verify_registration / lookup_alias / lookup_jurisdiction` |
+| 文档 RAG | 对真实文档做解析、切块、索引与检索，仅用于只读问答与引用；不参与判定，默认关闭 |
+| MCP | Model Context Protocol；本期只做只读工具服务端，把基础工具暴露给外部 Agent，不承载判定与写入 |
+| 工程规范 | 仓库 `SKILL.md` 与 `CONTRIBUTING.md` 约定的模块、接口、前端、测试、时间与部署规范 |
 
-### 1.4 参考文档
+### 1.4 参考
 
-- [HLD.md](./HLD.md)、[LLD.md](./LLD.md)：名单核验的架构与详细设计（§5.7、§10.3）
-- [PLAN.md](../PLAN.md)：风险、假设、开放问题与里程碑
-- [DESIGN-SPEC.md](../DESIGN-SPEC.md)、[UI-ENGINEERING-SPEC.md](../UI-ENGINEERING-SPEC.md)：UI 与前端工程规范
-- [COVERAGE-PLAN.md](../COVERAGE-PLAN.md)：测试覆盖口径与历史基线
-- 代码即事实：路由总表 [routers.py](file:///d:/WorkSpace/agent-platform/backend/app/api/v1/routers.py)、启动装配 [app/__init__.py](file:///d:/WorkSpace/agent-platform/backend/app/__init__.py)
+- [HLD.md](./HLD.md)：系统架构、模块划分、部署、数据、安全与 ADR
+- [LLD.md](./LLD.md)：模块契约、接口、表结构、配置与协议
+- [TEST.md](./TEST.md)：测试设计、用例矩阵、评测、红队与验收
+- [PLAN.md](../PLAN.md)：范围、里程碑、优先级与排期
+- 仓库根 `SKILL.md`：后端模块、前端页面、测试与验证的工程规范
 
 ---
 
-## 2. 总体描述
+## 2. 能力模型
 
-### 2.1 产品定位
+| 能力 | 要求 |
+|---|---|
+| 可运行 | 真实数据可导入、可跑通、可私有化部署；一条命令可启动 |
+| 可演示 | 5 分钟自证路径：样例入口、预置三档作业、证据可见、可重跑、失败态可见 |
+| 可复现 | 同输入 + 同版本快照可 replay；外部调用为零；数据/索引/评测可重建 |
+| 可度量 | 质量、时延、成本、人工工作量都有真实指标，不用估算冒充 |
+| 可失败 | 超时、断网、越权、索引故障都有降级路径，不静默失败 |
+| 可迭代 | 效果变化可归因、可登记、可回归、可对比；不靠“感觉变好了” |
+| 可治理 | 版本 pin、权限、审计追加、回滚；扩展治理按范围边界分层（附录 A） |
+| 可合规 | 只用公开数据；最小外发；可解释、可追溯、可删除 |
 
-以成熟后台底座承载企业通用管理能力，再以插件方式叠加垂直业务（名单核验）与 AI/agent 能力；要求可公网部署、可审计、可按角色收敛权限。
+能力域与需求章节映射：
 
-### 2.2 用户角色
+| 域 | 目标 | 章节 |
+|---|---|---|
+| 业务闭环 | 导入、判定、改判、导出、时间线 | §4.1 |
+| Agent 运行时 | 受控工具环、候选分级、终止与降级 | §4.2 |
+| 规划 | 受控计划产物，不改判定 | §4.3 |
+| 记忆 | 工作/情节/语义记忆，可撤销、防污染 | §4.4 |
+| RAG | 实体级召回、文档级只读问答、引用、索引生命周期 | §4.5 |
+| 评测 | 离线评测、轨迹、消融、失败注入、红队 | §4.6 |
+| 效果迭代 | badcase 采集、归因、改动登记、回归、前后对比、A/B、迭代报告 | §4.7 |
+| 数据真实性 | 数据来源、真值、快照、质量、合规 | §4.8 |
+| 可观测 | Trace、指标、真实用量对账 | §4.9 |
+| 网关与成本 | 模型/工具网关、预算、熔断 | §4.10 |
+| 治理与版本 | 核心版本快照、回滚、审计追加、轻量资产登记（扩展见附录 A） | §4.11 |
+| 权限与数据 | 工具级权限、数据分级、密钥 | §4.12 |
+| 人机协同 | 改判、回滚、反馈 | §4.13 |
+| 集成与部署 | 脚手架边界、数据库与向量、迁移回滚 | §4.14 |
+| 界面与交互 | 作业、详情、trace、问答、评测报告、迭代工作台、知识文档页、演示入口、错误态 | §4.15 |
+| MCP | 只读工具服务端、鉴权、schema 映射、限流 | §4.16 |
+| 工程规范 | 脚手架模块、接口、前端、测试规范 | §5.7 |
+
+---
+
+## 3. 角色与权限
 
 | 角色 | 定义 | 权限边界 |
 |---|---|---|
-| 超级管理员 | `is_superuser=true` | 全部接口；AI 只读运维工具唯一可用者 |
-| 系统管理员 | 授予系统域权限的角色 | 用户/角色/菜单/参数等管理，不默认拥有业务域权限 |
-| 普通用户 | 仅授予业务域查询类权限 | 仅能访问被授权的菜单与接口 |
-| 名单核验复核员 reviewer | 规划业务角色 | 导入名单、运行工作流、改判、回滚、导出 |
-| 名单核验只读 viewer | 规划业务角色 | 查看作业、行结果、trace 与解释问答，不可写 |
-| 未登录访客 | 无 token | 仅白名单接口（登录、验证码、健康检查等） |
+| 超级管理员 | 底座 `is_superuser=true` | 全部接口；Agent 配置与版本管理 |
+| 系统管理员 | 底座系统域角色 | 用户/角色/菜单/参数；不默认拥有业务改判权 |
+| reviewer | 名单核验复核员 | 导入、运行、改判、回滚、导出 |
+| viewer | 名单核验只读 | 查看作业、行结果、trace、问答、迭代报告；不可写 |
+| auditor | 审计角色 | 只读审计、trace、版本快照、评测报告、迭代报告 |
+| 服务账号 | 后台任务/网关 | 最小权限；只能调用被授权的工具与模型；MCP 调用使用服务账号 token |
 
-### 2.3 运行环境
+权限点格式：`module_verify:<对象>:<动作>`。至少覆盖：
 
-| 项 | 要求 |
-|---|---|
-| 后端运行时 | Python 3.12，uv 管理依赖 |
-| 数据库 | MySQL 8.0 / PostgreSQL / SQLite（三方言兼容） |
-| 缓存 | Redis 7 |
-| 前端 | 现代浏览器（Chromium/Firefox/Safari 最新两版），Vue3 构建产物 |
-| 部署 | Docker Compose：`mysql`、`redis`、`backend`、`nginx` |
-| 开发 | 后端 `uv run main.py run --env=dev`（8001），前端 `pnpm dev`（5180，base `/web`） |
+- `job:create/query/run/cancel/export`
+- `record:override/rollback`
+- `memory:write/revoke`
+- `config:query/update`
+- `eval:run/read`
+- `iteration:read/write`（badcase 归因、改动登记、回归触发、迭代报告）
+- `doc:read/write`（文档 RAG 入库、重建、查询）
+- `mcp:invoke`（外部 Agent 经 MCP 调用只读工具）
 
-### 2.4 设计与实现约束
-
-1. 分层不变式：controller 不写业务逻辑；ORM 对象不出接口；service 编排、crud 持久化。
-2. 所有接口必须声明权限点（公开接口显式列入白名单）。
-3. 前端路由与按钮显隐以后端权限为准，前端仅做展示层收敛。
-4. 新业务优先以插件接入；不改动既有 `modules/ai` 与 `verify` 的共享边界（[LLD §10.3](./LLD.md)）。
-5. 统一响应信封 `{code,msg,data,status_code,success}`；分页统一 `{page_no,page_size,total,has_next,items}`。
+工具权限独立于接口权限：模型只能调用当前用户/服务账号被授权的工具。
 
 ---
 
-## 3. 功能需求
+## 4. 功能需求
 
-### 3.1 平台能力基线
+> 本节只定义需求与验收，不标注优先级。本期实现、设计预留与不做事项见 §8。
 
-以下能力由底座 v3.4.1 提供，本项目不改动、不重复设计，仅作为依赖与集成面：
+### 4.0 业务字典与状态机
 
-| 域 | 能力 | 本项目用法 |
-|---|---|---|
-| 认证与会话 | 登录、验证码、双 token、在线会话治理 | 直接复用 |
-| 系统管理 | 用户/角色/菜单/部门/岗位/字典/参数/公告/工单/版本/审计 | 复用菜单、角色与权限点 |
-| 监控 | 在线用户、缓存/Redis、服务器与健康检查 | 直接复用 |
-| 任务与工作流 | APScheduler 定时任务、画布式 DAG 编排 | 不复用执行引擎（见 HLD 决策） |
-| AI 助手 | Agno 会话、流式对话、模型配置、只读工具 | 仅复用知识库做 verify 解释问答 |
-| 文件与代码生成 | 上传下载、模板生成 | 直接复用 |
-
-> 底座既有 190 条接口与 25 张表不在本文展开，见底座仓库；当前实测 191 条中含本项目 `GET /verify/ping` 1 条。本节以下只描述 `module_verify` 插件。
-
-
-
-
-
-### 3.8 名单核验智能体（VER，插件）
-
-需求来源：由原项目计划文档迁入本文件，本节为需求唯一真源。当前后端仅实现 M1 探针（`GET /verify/ping`）与 M2 作业表；以下为待实现需求。
-
-#### 3.8.1 系统级需求摘要
-
-| 编号 | 需求 | 说明 | 优先级 | 对应 FR |
-|---|---|---|---|---|
-| VER-01 | 名单导入与作业 | 上传名单建作业，状态机 `PENDING→RUNNING→DONE/FAILED/CANCELLED` | P0 | FR-01 |
-| VER-02 | 工作流执行 | BLOCK→DECIDE→（候选不足）EXPAND 环→EMIT；判定只由规则产出 | P0 | FR-02、FR-05、FR-17 |
-| VER-03 | 时间线 SSE | `job.*`、`stage.*`、`agent.*`、`row.decided` 等事件，事件序列完整率 100% | P0 | FR-13 |
-| VER-04 | 行结果与改判 | 三档结论 + 依据字段；改判/回滚留痕 | P0 | FR-02、FR-07、FR-09 |
-| VER-05 | trace 与 replay | 单行 trace 可回放，缺失即标记不可 replay | P0 | FR-14、FR-18 |
-| VER-06 | 导出 | 结果导出含结论与依据 | P0 | FR-08 |
-| VER-07 | 预算与降级 | 模型/轮数预算可配置；端点不可用降级为 `UNABLE + MODEL_UNAVAILABLE`，接口不报 5xx | P0 | FR-06、FR-12 |
-| VER-08 | 隔离约束 | 不 import agno、不改 `ai/tools/registry.py`；独立权限点 `module_verify:*` | P0 | NFR-14 |
-| VER-09 | 知识库解释问答 | 规则条款与行 trace 摘要入底座知识库，详情页可提问；只读，不参与判定 | P1 | FR-19 |
-
-#### 3.8.2 功能需求明细（FR）
-
-| 编号 | 需求 | 优先级 | 验收要点 |
-|---|---|---|---|
-| FR-01 | CSV/xlsx 导入，逐行容错 | P0 | 100 行脏数据跑通，坏行有原因码 |
-| FR-02 | 每行三档之一 + 依据字段 | P0 | 抽 50 行人工比对，结论一致率 ≥95% |
-| FR-03 | 错配 = 0 | P0 | 注入集漏放 0 |
-| FR-04 | 可追溯（规则版本+数据日期+时间） | P0 | 重跑除时间戳一致 |
-| FR-05 | 候选不足时模型补名（≤5），只进 MULTI | P0 | 模型候选永不 AUTO |
-| FR-06 | 失败降级为无法判断并写原因码 | P0 | 断网/摘凭证各一次均出 `MODEL_UNAVAILABLE` |
-| FR-07 | 改判留痕 + 回滚 | P0 | 改一条→可查→可回滚 |
-| FR-08 | 导出 CSV（BOM、固定列） | P0 | Excel 双击不乱码，列头与契约一致 |
-| FR-09 | 列表筛选（三档/原因码）+ 分页 | P0 | 1000 行 P95 ≤300ms |
-| FR-10 | 权限生效（含按钮级） | P0 | viewer 直调改判接口 403 |
-| FR-11 | 作业可取消、可重跑 | P1 | 取消后无新增模型调用 |
-| FR-12 | 工作流配置化（YAML 调预算/阈值） | P2 | 改配置不重启生效 |
-| FR-13 | 工作流时间线：阶段进入/离开、耗时、预算消耗，SSE 推送 | P0 | 100 行作业中阶段事件 ≤2s 到达；序列完整率 100% |
-| FR-14 | 单行 trace：工具、是否调模型、降级原因 | P0 | `step_no/tool/elapsed_ms` 齐全率 100%；`UNABLE` 必带原因码 |
-| FR-15 | 成本与延迟计量：调用次数、耗时、P95、单条成本 | P0 | 作业详情页出数，与实测误差 ≤5% |
-| FR-16 | 语义召回对照实验：开关控制，同集对比 L3 召回率 | P1 | 开关各跑一次出对比表；默认关闭时零向量调用（抓包确认） |
-| FR-17 | `EXPAND` 有界 tool-calling 环：白名单 + 步数/超时/token 上限 + 越权拦截 | P0 | 6 步上限生效；非白名单调用 0 次执行；含 `verdict` 的返回 0 次生效 |
-| FR-18 | fresh / replay 双模式 | P0 | replay 时 `model_calls=0`；结果字段级一致（排除 `id`/时间戳） |
-| FR-19 | 核验解释问答：规则条款与行 trace 摘要入底座知识库，详情页可问 | P1 | 回答引用具体行号或字段；问答前后行结论不变、不新增 `verify_trace` |
-
-#### 3.8.3 业务流程与状态机
-
-```
-上传 → 建 Job → BLOCK → DECIDE ─┬─ 候选充足 ──────────────► EMIT
-                                └─ 候选不足 → EXPAND ⟲ → BLOCK → DECIDE
-                                              （有界 tool-calling 环，≤6 步）
-EMIT → 改判（留痕）→ 导出
-```
-
-- 行内阶段：`BLOCK → DECIDE → (EXPAND ⟲ → BLOCK → DECIDE) → EMIT`；环内步数与外层重入轮数各有上限。
-- 作业状态：`PENDING → RUNNING → DONE/FAILED/CANCELLED`；`run` 立即返回 202，由后台执行器推进；终态重跑=新作业（首次 `fresh`，重跑缺省 `replay`）。
-
-#### 3.8.4 数据字典（枚举闭集）
-
-**判定结论 `verdict`**
+#### 4.0.1 三档结论
 
 | 值 | 含义 | 是否可直接放行 |
 |---|---|---|
-| `AUTO` | 唯一高置信匹配，自动通过 | 是 |
-| `MULTI` | 多候选或模型补名，需人工确认 | 否 |
-| `UNABLE` | 无法判断（含降级），需人工处理 | 否 |
+| `AUTO` | 唯一高置信匹配，且最高候选来源为词法召回 | 是 |
+| `MULTI` | 多候选、语义/记忆/模型候选，或分数未达 AUTO | 否，需人工复核 |
+| `UNABLE` | 无法判断（无候选、低置信、辖区不符、超时、降级等） | 否，需人工复核 |
 
-**降级/原因码 `reason_code`**（闭集，新增需评审）
+**硬规则**：最高候选来源不是 `lexical` 时，结论最高只能到 `MULTI`；任何模型/语义/记忆候选不得直接 `AUTO`。
 
-| 值 | 触发条件 |
+#### 4.0.2 原因码闭集
+
+| 原因码 | 触发条件 |
 |---|---|
-| `NO_CANDIDATE` | 召回为空 |
-| `LOW_CONFIDENCE` | 最高分低于阈值 |
-| `CANDIDATE_OVERFLOW` | 候选数超上限 |
-| `COUNTRY_MISMATCH` | 名称命中但辖区不符 |
-| `MODEL_UNAVAILABLE` | 模型端点不可用或超预算 |
 | `INPUT_NAME_MISSING` | 原始行缺公司名 |
-| `AGENT_TIMEOUT` | `EXPAND` 环单行超时（>20s） |
-| `AGENT_LOOP_DETECTED` | 环内重复调用同一 `(tool,args)` |
-| `AGENT_OUTPUT_INVALID` | 环内模型返回不合协议（连续 2 次） |
-| `AGENT_BUDGET_EXHAUSTED` | 环内 token 预算耗尽 |
+| `NO_CANDIDATE` | 召回为空 |
+| `LOW_CONFIDENCE` | 最高分低于 MULTI 阈值 |
+| `CANDIDATE_OVERFLOW` | 候选数超上限 |
+| `COUNTRY_MISMATCH` | 名称命中但辖区不符，且未达 AUTO |
+| `MODEL_UNAVAILABLE` | 模型端点不可用或重试后仍失败 |
+| `AGENT_TIMEOUT` | 单行 Agent 超时 |
+| `AGENT_STEP_LIMIT_REACHED` | 环内步数达上限 |
+| `AGENT_LOOP_DETECTED` | 重复调用同一工具与参数 |
+| `AGENT_OUTPUT_INVALID` | 连续 2 次不合协议输出 |
+| `AGENT_BUDGET_EXHAUSTED` | 单行 token 预算耗尽 |
 | `EXPAND_LIMIT_REACHED` | 外层重入达上限仍无候选 |
-| `JOB_TIMEOUT` | 作业级超时（默认 30 min），剩余行降级 |
-| `TRACE_WRITE_FAILED` | trace 落库失败，该行不可 replay，降级 |
+| `TOOL_TIMEOUT` | 单次工具调用超时 |
+| `TOOL_ERROR` | 工具返回错误且重试后仍失败 |
+| `JOB_TIMEOUT` | 作业级超时，剩余行降级 |
+| `TRACE_WRITE_FAILED` | trace 落库失败，该行不可 replay |
+| `TRACE_MISSING` | replay 时缺少 trace |
+| `REPLAY_MISMATCH` | replay 结果与 trace 不一致 |
+| `DATA_SOURCE_UNAVAILABLE` | 参考数据源不可用且无可用快照 |
+| `DATA_VERSION_MISSING` | 作业/行缺少数据版本或数据集版本 |
+| `DATA_QUALITY_CONFLICT` | 别名/LEI/辖区冲突未裁决 |
 
-**作业状态 `job.status`**：`PENDING` / `RUNNING` / `DONE` / `FAILED` / `CANCELLED`（终态只有后三个，重跑产生新作业）。
+> 原因码为闭集；新增或删除必须评审，并同步 TEST 与 LLD。
 
-**角色 `role`**：`admin`（底座超级用户）/ `reviewer` / `viewer`。
+#### 4.0.2.1 失败分类与重试矩阵
 
-#### 3.8.5 界面需求
+| 分类 | 原因码 | 可重试 | 最大尝试 | 兜底 |
+|---|---|---|---:|---|
+| transient | `MODEL_UNAVAILABLE`、`TOOL_TIMEOUT`、`TOOL_ERROR`（`AGENT_TIMEOUT` 可选） | 是 | 2 | `UNABLE` |
+| permanent-business | `INPUT_NAME_MISSING`、`NO_CANDIDATE`、`LOW_CONFIDENCE`、`CANDIDATE_OVERFLOW`、`COUNTRY_MISMATCH` | 否 | 1 | 原判定或 `UNABLE` |
+| data | `DATA_SOURCE_UNAVAILABLE`、`DATA_VERSION_MISSING`、`DATA_QUALITY_CONFLICT` | 否 | 1 | `UNABLE` |
+| agent-terminal | `AGENT_STEP_LIMIT_REACHED`、`AGENT_LOOP_DETECTED`、`AGENT_OUTPUT_INVALID`、`AGENT_BUDGET_EXHAUSTED`、`EXPAND_LIMIT_REACHED`、`JOB_TIMEOUT` | 否 | 1 | 原判定或 `UNABLE` |
+| trace/replay | `TRACE_WRITE_FAILED`（trace 写入自身重试 1 次，行不重试）、`TRACE_MISSING`、`REPLAY_MISMATCH` | 否 | 1 | `UNABLE` 或 409 |
 
-| 页面 | 路由 | 关键元素 | 覆盖需求 |
+规则：
+
+- 重试只对 `transient`；`permanent-business`、`data`、`agent-terminal` 不重试；
+- 达到最大尝试仍失败 → `FAILED_FINAL + UNABLE`，进入隔离列表，不自动重试；
+- 重试共享单行 20s/4000 token 总预算，预算不足直接落终态；
+- 新增原因码必须同时登记分类与可重试性。
+
+#### 4.0.3 状态机
+
+**作业状态**：`PENDING → RUNNING → DONE / FAILED / CANCELLED`。
+
+- 终态重跑产生新作业；
+- 只有 `RUNNING` 可取消；
+- 取消后不再发起新的模型/工具/嵌入/记忆检索；
+- `FAILED` 必须记录失败阶段与错误码；
+- **不新增 `RETRYING` 状态**：重试发生在行级（FR-BIZ-12）；作业级基础设施失败通过新 job + `retry_of` 表达（FR-BIZ-13）。
+
+**行执行状态**：`PENDING → RUNNING → COMPLETED / FAILED_FINAL / SKIPPED`；可重试失败进入 `RETRY_WAIT → RUNNING`。
+
+| 当前 | 事件 | 下一状态 | 守卫/副作用 |
 |---|---|---|---|
-| 作业列表 | `/verify/list` | 作业名、状态、进度、行数统计；上传入口 | FR-01、FR-09 |
-| 作业详情 | `/verify/job/:id` | 时间线（SSE）、metrics 卡片、进度条、取消按钮、行结果表（筛选/分页） | FR-13、FR-15、FR-11、FR-09 |
-| 行详情抽屉 | 详情页内 | trace 步骤表；环内步骤标 `decided_by=model` 并显示原始调用参数 | FR-14、FR-17、FR-06 |
-| 改判对话框 | 行右侧操作 | 目标结论 + 原因（必填） | FR-07 |
-| 导出 | 详情页工具条 | 导出按钮（reviewer 及以上可见） | FR-08 |
-| 问一问抽屉 | 详情页内 | 回答引用具体条款或行字段，可点击定位到行；无引用即未命中 | FR-19 |
+| `PENDING` | 取行 | `RUNNING` | `attempt_no=1`；写 trace |
+| `RUNNING` | 规则给出结论 | `COMPLETED` | 写 verdict/reason/依据字段 |
+| `RUNNING` | 可重试失败且 `attempt_no < max_attempts` | `RETRY_WAIT` | 记 `retry_reason/next_retry_at`；发 `row.retry_scheduled` |
+| `RETRY_WAIT` | 退避到期 | `RUNNING` | `attempt_no+1` |
+| `RUNNING` | 不可重试或次数耗尽 | `FAILED_FINAL` | verdict 固定 `UNABLE`；写最后原因码 |
+| `PENDING/RETRY_WAIT` | 取消 | `SKIPPED` | 不发起外部调用 |
+| `RUNNING` | 取消检查点 | `SKIPPED` | 停止后续调用；已发生调用照常计量 |
 
-交互约束：`viewer` 不显示改判/导出按钮；时间线断流显示“连接中断，重试中”不得静默失败；筛选条件写进 URL query；取消后按钮置灰直到收到 `job.finished(cancelled)`；问一问失败只影响该抽屉，`viewer` 也可用（只读、不参与判定）。
+不变量：
 
-#### 3.8.6 权限点
+- `COMPLETED / FAILED_FINAL / SKIPPED` 为终态，只落一次；
+- `COMPLETED / FAILED_FINAL` 必须有 verdict；`SKIPPED` 不伪造 verdict；
+- `attempt_no` 从 1 递增，不跳号；
+- 非终态不得对外展示 verdict；
+- `FAILED_FINAL` 行进入隔离列表，只能人工改判或新作业处理。
 
-格式 `module_verify:<对象>:<动作>`：`job:{query,create,run,cancel,export}`、`record:override`。
+**复核状态**（设计预留）：`PENDING → CLAIMED → DONE`；`PENDING/CLAIMED → EXPIRED`。本期只保留改判/回滚，不实现复核队列。
 
-### 3.9 扩展性与可配置需求
+#### 4.0.4 候选来源与 AUTO 资格
 
-| 编号 | 需求 | 说明 |
+| 来源 | 含义 | 是否可 AUTO |
 |---|---|---|
-| EXT-01 | 插件热插入 | 新增 `app/plugin/module_x/controller.py` 即挂载 `/x`，启动期检测路由冲突并中止 |
-| EXT-02 | 菜单即配置 | 新页面通过菜单数据配置即可出现在侧栏并生成路由 |
-| EXT-03 | 参数即配置 | 站点名称、Logo、开关等通过 `sys_param` 管理并缓存 |
-| EXT-04 | 处理器扩展 | 内置任务处理器按模块自动收集，画布可拖拽 |
+| `lexical` | 词法召回 | 是 |
+| `semantic` | 语义/向量召回 | 否，最高 MULTI |
+| `memory` | 别名/语义记忆 | 否，最高 MULTI |
+| `model` | 模型补名/工具产出 | 否，最高 MULTI |
+
+#### 4.0.5 判定阈值（默认值，可配置）
+
+| 参数 | 默认 | 说明 |
+|---|---|---|
+| AUTO 阈值 | 0.92 | 最高候选达到该分数才可能 AUTO |
+| MULTI 阈值 | 0.75 | 达到该分数进入 MULTI |
+| AUTO 分差 | 0.03 | 最高与次高分的最小差距 |
+| 候选上限 | 50 | 超过即 `UNABLE + CANDIDATE_OVERFLOW` |
+
+阈值在作业启动时快照，单作业内不变；变更必须走版本与评测门禁。
+
+#### 4.0.6 依据字段
+
+每行结论必须持久化以下依据字段：
+
+`matched_name`、`lei`、`matched_jurisdiction`、`score`、`candidate_source`、`rule_version`、`data_source`、`data_version`、`index_version`、`dataset_version`、`trace_id`、`decided_at`。
+
+导出文件至少包含上述字段；缺少依据字段的行不得标记为 `AUTO`。
 
 ---
 
-## 4. 非功能需求
+### 4.1 业务闭环（FR-BIZ）
 
-### 4.1 安全（NFR-SEC）
-
-| 编号 | 要求 | 当前实现依据 |
+| 编号 | 需求 | 验收要点 |
 |---|---|---|
-| NFR-SEC-01 | 双 token + Redis 会话；access/refresh 默认 12h；滑动续期；会话绝对上限 7 天 | [setting.py](file:///d:/WorkSpace/agent-platform/backend/app/config/setting.py#L68-L76) |
-| NFR-SEC-02 | 登录限流：单 IP 60 秒 10 次 | 同上 `LOGIN_RATE_LIMIT_*` |
-| NFR-SEC-03 | 每次请求从数据库重算角色/菜单权限，授权即时生效；停用账号与改密立即踢下线 | [dependencies.py](file:///d:/WorkSpace/agent-platform/backend/app/core/dependencies.py#L200-L235) |
-| NFR-SEC-04 | 密码使用 pbkdf2-sha256（60 万轮）加盐存储 | `sys_user.password` 种子格式 |
-| NFR-SEC-05 | 敏感字段静态加密（Fernet，密钥可由 `DATA_ENCRYPTION_KEY` 轮换） | [crypto_util.py](file:///d:/WorkSpace/agent-platform/backend/app/utils/crypto_util.py) |
-| NFR-SEC-06 | 生产 CORS 必须显式配置域名，未配置则不下发跨域许可 | `PROD_CORS_ORIGINS` / `ALLOW_ORIGINS` |
-| NFR-SEC-07 | 上传校验扩展名与大小（10MB），禁止路径穿越 | `ALLOWED_EXTENSIONS`、`MAX_FILE_SIZE` |
-| NFR-SEC-08 | AI 只读工具仅超管可用，普通用户传 `use_tools=true` 也不注入 | [service.py](file:///d:/WorkSpace/agent-platform/backend/app/modules/ai/chat/service.py#L214-L232) |
-| NFR-SEC-09 | 操作日志经 `OperationLogRoute` 记录写操作 | [router_class.py](file:///d:/WorkSpace/agent-platform/backend/app/core/router_class.py) |
+| FR-BIZ-01 | CSV/XLSX 导入建作业，逐行容错 | 支持 UTF-8/GB18030 与中英文表头；单文件 10MB、单次 1 万行；坏行有原因码；重复行按 row_no 保留，不静默丢弃 |
+| FR-BIZ-02 | 每行输出 `AUTO/MULTI/UNABLE` 三档之一 + 依据字段 | 固定种子分层抽样 50 行（按三档实际比例）；两名 reviewer 独立判定，争议由第三人裁决；一致率 ≥95%；依据字段齐全 |
+| FR-BIZ-03 | 错配红线 | 注入集 ≥100 条，覆盖 L1/L2/L3 与对抗样本；错配计数 = 0；任何模型/记忆候选不得直接 AUTO |
+| FR-BIZ-04 | 可追溯 | 规则版本、数据来源、数据版本、数据集版本、索引版本、完成时间齐全；replay 排除 `id/uuid/created_at/decided_at/updated_at` 与动态计量字段后字段级一致 |
+| FR-BIZ-05 | 改判与回滚 | 改判必填原因；并发改判有乐观锁；回滚只新增记录，不物理删除历史 |
+| FR-BIZ-06 | 导出 | CSV BOM；固定列至少含 §4.0.6 依据字段；Excel 双击不乱码；导出受权限控制 |
+| FR-BIZ-07 | 列表筛选与分页 | 三档/原因码/复核状态筛选；1000 行 P95 ≤300ms |
+| FR-BIZ-08 | 取消、重跑、续跑 | 取消后无新增模型/工具/嵌入/记忆调用；重启续跑已完成行不重算；token 与成本不重复计费 |
+| FR-BIZ-09 | 时间线 SSE | 至少包含 `job.started/stage.entered/stage.left/agent.step/agent.tool_call/agent.loop_terminated/row.retry_scheduled/row.decided/job.degraded/metrics.updated/job.finished`；`plan.created` 仅在规划开启时；阶段事件 ≤2s；序列完整率 100% |
+| FR-BIZ-10 | 单行 Trace 与 Replay | trace 至少含 `attempt_no/step_no/phase/tool/tool_version/tokens/termination_reason`；replay 零模型/零工具/零嵌入/零记忆检索 |
+| FR-BIZ-11 | 成本与延迟计量 | 成本 = 输入 token × 输入单价 + 输出 token × 输出单价 + 工具/嵌入调用成本；与供应商账单/用量误差 ≤5%；报告用真实数据 |
+| FR-BIZ-12 | 行级重试 | 单行最多 2 次尝试（含首次，可配）；仅 `MODEL_UNAVAILABLE/TOOL_TIMEOUT/TOOL_ERROR`（`AGENT_TIMEOUT` 可选）重试；业务失败不重试；退避 1s 起、倍数 2、带抖动；重试不重置单行 20s/4000 token 总预算；每次尝试写 `attempt_no`，耗尽后 `UNABLE` + 最后一次原因码 |
+| FR-BIZ-13 | 作业级恢复 | 不新增 `RETRYING`；仅基础设施失败且无已完成行时自动创建新 job（`retry_of`，`run_mode=retry`），最多 2 次；有已完成行走人工重跑/续跑；旧 job 与 trace 保留 |
+| FR-BIZ-14 | 幂等与去重 | 逻辑键 `job_id+row_id+run_mode`；尝试键追加 `attempt_no`；trace 键追加 `step_no`；外部工具只读；SSE 可重复投递但客户端按事件键去重；成本按 attempt 汇总、不重复计费；导出按 job 幂等 |
 
-### 4.2 性能与容量（NFR-PERF）
+---
+
+### 4.2 Agent 运行时（FR-AGT）
+
+| 编号 | 需求 | 验收要点 |
+|---|---|---|
+| FR-AGT-01 | 单 Agent 受控工具环 | 一行一次图执行；不做 Agent 间协作；模型只产候选，不产 verdict |
+| FR-AGT-02 | 工具白名单与契约 | 非白名单 0 次执行；输入/输出 schema 校验；单行工具调用 ≤12 |
+| FR-AGT-03 | 候选来源分级 | `lexical` 可 AUTO；`semantic/memory/model` 最高 MULTI |
+| FR-AGT-04 | 越权拦截 | 模型返回含 `verdict/AUTO` 一律丢弃；越权尝试计数进审计 |
+| FR-AGT-05 | 上下文构造与裁剪 | 只带当前行、候选摘要、步骤摘要、预算；原始大结果不回灌 |
+| FR-AGT-06 | 终止与降级 | 单行跨轮累计：默认 1 轮时 ≤6 步/≤6 模型调用；2 轮时 ≤12/≤12；token ≤4000、耗时 ≤20s；重复调用/连续非法输出有明确终止码 |
+| FR-AGT-07 | 模型不可用降级 | 断网/摘凭证/429 均降级为 `UNABLE + MODEL_UNAVAILABLE`，接口不 5xx |
+| FR-AGT-08 | 工具结果防注入 | 工具/文档内容视为数据；其中指令不生效；结果裁剪后回灌 |
+| FR-AGT-09 | 工具调用记录 | 每次调用记录 `tool/tool_version/args_digest/result_digest/elapsed_ms/permission/allowed`；供轨迹评测与审计使用 |
+| FR-AGT-10 | 能力矩阵 | 工具选择、参数构造、多步补全、异常恢复四类行为在 trace 中可区分；评测分别给出选择准确率、参数准确率、补全成功率、恢复成功率 |
+| FR-AGT-11 | 基础工具集 | 5 个只读基础工具：`search_entity / lookup_lei / verify_registration / lookup_alias / lookup_jurisdiction`；`semantic_search_entity` 为可选语义工具，默认关闭；非白名单 0 次执行 |
+
+---
+
+### 4.3 受控规划（FR-PLAN）
+
+| 编号 | 需求 | 验收要点 |
+|---|---|---|
+| FR-PLAN-01 | 计划产物 | 模型只能输出 ≤3 步计划；计划只描述搜索/核验策略，不含判定 |
+| FR-PLAN-02 | 计划执行与校验 | 每步执行前校验工具与参数；计划不能绕过预算与白名单 |
+| FR-PLAN-03 | 计划可回放 | 计划落 trace；replay 直接重放，不重新规划；计划超限截断 |
+
+---
+
+### 4.4 记忆（FR-MEM）
+
+| 编号 | 需求 | 验收要点 |
+|---|---|---|
+| FR-MEM-01 | 工作记忆 | 单行步骤摘要、预算、候选来源；行结束即释放 |
+| FR-MEM-02 | 情节记忆（别名） | 别名记忆有来源、置信度、TTL、状态；人工确认后写入 |
+| FR-MEM-03 | 语义记忆 | 别名/实体向量化后进入向量索引；检索结果只产候选 |
+| FR-MEM-04 | 记忆治理 | 禁止模型自动写；错误别名可撤销；冲突按 LEI/辖区处理 |
+| FR-MEM-05 | 记忆只产候选 | 记忆命中标记为记忆来源，最高 MULTI；不得覆盖判定 |
+| FR-MEM-06 | 记忆可回放 | 作业记录记忆版本；trace 保存命中候选；replay 不重新查记忆 |
+
+---
+
+### 4.5 RAG（FR-RAG）
+
+> RAG 是候选召回与只读解释能力，默认关闭。实体级可进候选（最高 MULTI），文档级只做只读问答、不参与判定。若开启，引用、权限过滤、索引版本与评测必须满足 §5.7 工程规范。
+
+| 编号 | 需求 | 验收要点 |
+|---|---|---|
+| FR-RAG-01 | 知识入库与索引 | GLEIF/别名实体级入库；embedding 模型与索引版本固定；支持全量重建 |
+| FR-RAG-02 | 语义召回工具 | 默认关闭；只产候选；关闭时零嵌入/零查询 |
+| FR-RAG-03 | 混合检索 | 词法 + 向量 + 过滤 + rerank + 去重；Top-K 可配 |
+| FR-RAG-04 | 权限过滤 | 实体与文档检索均在检索前按角色过滤；不得先召回再越权展示 |
+| FR-RAG-05 | 引用与未命中 | 引用至少含 `type/rule_id 或 row_id/field/摘要`；无引用返回“未命中” |
+| FR-RAG-06 | 索引生命周期 | 增量更新、全量重建、版本回滚、新鲜度检查；重建期间旧索引可查，切换原子；失败回退词法 |
+| FR-RAG-07 | 知识问答 | 提供作业问一问与知识文档问答两类只读问答；viewer 可用；不写 trace、不改判定；接口形式见 LLD |
+| FR-RAG-08 | 文档入库与切块 | 真实文档集；解析、切块、去重、版本固定；索引可全量重建；默认关闭；不做 OCR 与父子块 |
+| FR-RAG-09 | 文档检索与引用 | 混合检索后返回引用 `doc_id/chunk_id/页码/摘要`；无引用返回“未命中”；只读，不参与判定 |
+| FR-RAG-10 | 文档 RAG 评测 | recall@5 ≥0.80、citation_hit_rate ≥0.90、no_citation_rate = 0（首期目标，报告写实测）；关闭时零嵌入/零查询；不得导致任何 AUTO |
+
+> 文档 RAG 只做只读问答旁路：默认关闭、不写 trace、不改判定；首期只支持文本型 PDF/Word/Markdown。
+
+---
+
+### 4.6 评测（FR-EVAL）
+
+| 编号 | 需求 | 验收要点 |
+|---|---|---|
+| FR-EVAL-01 | 离线评测集 | L1/L2/L3 各 ≥100；注入集 ≥100；对抗集 ≥50；数据集有负责人、版本、固定种子；变更需评审；主集使用真实数据，合成数据单独标记 |
+| FR-EVAL-02 | 回归门禁 | 错配必须为 0；召回下降 ≤2pp；成本/P95 上升 ≤10%；超阈值阻断发布（阈值可配） |
+| FR-EVAL-03 | 红队 | 提示注入、工具滥用、越权 verdict、数据外泄、记忆污染、索引投毒用例通过 |
+| FR-EVAL-04 | RAG 召回与引用评测 | recall@k、MRR、citation_hit_rate、no_citation_rate；语义关闭时零调用；不得低于基线 |
+| FR-EVAL-05 | 记忆评测 | memory_hit_rate、memory_precision、revocation_latency、pollution_rate；污染率必须为 0 |
+| FR-EVAL-06 | 轨迹评测 | 工具选择准确率、参数准确率、步数效率、无效调用率、循环率、终止原因分布；按 L1/L2/L3 分组；数据来自 trace，不用人工估算 |
+| FR-EVAL-07 | 消融实验 | lexical-only / +model / +semantic / +memory 同集对比，输出质量、P95、token/行、成本/行；结论可复跑 |
+| FR-EVAL-08 | 失败注入 | 模型 429/超时、工具错误、索引不可用、trace 写失败；验证降级码与错误率，报告留痕 |
+| FR-EVAL-09 | 评测报告 | 版本化 JSON/Markdown，含数据集版本、指标、消融、失败注入、结论；可一键复跑 |
+
+> 影子运行（FR-SHD-01~03）列入 §8.2 设计预留，本期不实现。
+
+---
+
+### 4.7 效果迭代闭环（FR-ITER）
+
+> 本节回答“效果不好怎么调”。迭代闭环只改候选质量与策略，不改判定权；不得用评测集反写规则制造过拟合。
+
+| 编号 | 需求 | 验收要点 |
+|---|---|---|
+| FR-ITER-01 | badcase 采集 | 来源至少覆盖评测失败、人工改判、`UNABLE` 抽样、低分候选；每条含来源、`row_id/trace_id`、期望值、实际值、采集时间、状态 |
+| FR-ITER-02 | 归因分类 | 原因闭集 `data / recall / tool / prompt / rule / threshold / model`；每条 badcase 必须有归因；允许人工改判归因并留痕 |
+| FR-ITER-03 | 改动登记 | 每次 prompt/工具/规则/阈值/模型变更登记 `change_id`、变更范围、关联 badcase、预期影响、责任人、生效版本 |
+| FR-ITER-04 | 回归验证 | 改动必须跑同集回归；门禁同 FR-EVAL-02；未通过不得标记生效；回归使用固定种子与留出集 |
+| FR-ITER-05 | 前后对比 | 输出改动前后质量、P95、token/行、成本/行的对比；绑定改动前后版本快照 |
+| FR-ITER-06 | 迭代报告 | 版本化 JSON/Markdown，含归因分布、改动清单、回归结果、对比结论；可一键复跑；作为发布前置证据 |
+| FR-ITER-07 | 模型/Prompt A/B | 离线同集 A/B + 作业级稳定分流；记录 `experiment_id/variant/assignment_key/sample_size`；同一作业不混用版本；门禁同 FR-ITER-04；样本量不足或错配 >0 不给结论 |
+
+---
+
+### 4.8 数据真实性与可复现（FR-DATA）
+
+> 本节是本期核心。数据真实性不是“数据治理”附属项，而是验收前提。
+
+| 编号 | 需求 | 验收要点 |
+|---|---|---|
+| FR-DATA-01 | 数据来源与版本 | 只用 GLEIF 公开数据 + 人工确认别名；每条记录来源、版本、抓取/确认日期、负责人；无来源数据不得进主链路 |
+| FR-DATA-02 | 真值与标注 | 评测集每条有真值来源、标注人、复核人、裁决记录；合成数据单独标记，不混入主集 |
+| FR-DATA-03 | 真实调用与计量 | 主链路与评测使用真实模型/嵌入；mock 仅限单测；报告含真实 token、成本、P95，与供应商用量误差 ≤5% |
+| FR-DATA-04 | 可复现 | 固定数据快照、索引/规则/模型/prompt 版本、随机种子；一条命令重建索引并复跑评测 |
+| FR-DATA-05 | 数据质量与冲突 | 重复、缺失、别名冲突、辖区冲突有处理规则；按 LEI/辖区裁决并留痕 |
+| FR-DATA-06 | 数据合规 | 只用公开数据；不含客户 PII/密钥；导出脱敏；数据许可与保留期可查 |
+
+---
+
+### 4.9 可观测（FR-OBS）
+
+| 编号 | 需求 | 验收要点 |
+|---|---|---|
+| FR-OBS-01 | 全链路 Trace | agent/model/tool/retrieval/decision/human 均有 trace_id |
+| FR-OBS-02 | 指标 | 成功率、P50/P95、token/行（总 token ÷ 已判定行数）、成本、工具错误率、降级率、复核率、记忆/RAG 命中率、计划步数；口径固定；另见 FR-EVAL-06 轨迹指标 |
+| FR-OBS-04 | 审计不可篡改 | 审计只追加；保留期可配（默认值见附录 A）；auditor 可读/导出；普通角色不可改 |
+| FR-OBS-05 | 真实用量对账 | 内部 token/成本与供应商 usage/账单误差 ≤5%；报告保留对账记录 |
+
+> 告警与 SLO（FR-OBS-03）列入 §8.2 设计预留，本期不实现。
+
+---
+
+### 4.10 网关与成本（FR-GW）
+
+| 编号 | 需求 | 验收要点 |
+|---|---|---|
+| FR-GW-01 | 模型网关 | 超时、重试、熔断、限流、配额、降级原因；默认连续 5 次失败熔断，30s 半开，可配；支持主模型→备模型路由，备模型未配置时直接降级，路由与降级原因记入 trace |
+| FR-GW-02 | 工具网关 | 白名单、schema、超时、重试、幂等、结果裁剪、调用审计 |
+| FR-GW-03 | 成本预算 | 作业/行/数据域预算；超预算降级；成本可归因；用真实 usage 对账 |
+| FR-GW-04 | 版本固定 | 模型/prompt/工具版本 pin；禁止隐式升级 |
+
+---
+
+### 4.11 治理与版本（FR-GOV）
+
+| 编号 | 需求 | 验收要点 |
+|---|---|---|
+| FR-GOV-01 | 核心版本快照 | 每次 run 必填 5 个核心字段：`agent_version / prompt_version / model_version / rule_version / data_version`；扩展字段（`prompt_hash / tool_versions / index_version / embedding_version / dataset_version / trace_schema_version / config_snapshot`）随作业记录，定义见附录 A |
+| FR-GOV-03 | 回滚 | 版本组合可回滚；回滚后行为可复现；发布前完成一次回滚演练 |
+| FR-GOV-04 | 审计追加 | 建作业、跑批、取消、改判、回滚、导出、记忆写入/撤销、配置/版本变更、迭代改动全部留痕；只追加，保留期可配 |
+| FR-GOV-05 | 解释责任 | 任一结论可定位到规则版本、候选来源、工具步骤与人工操作 |
+| FR-GOV-06 | Agent Spec 与 Prompt Registry（轻量） | 至少登记 `agent_version/prompt_version/prompt_hash/model_version/tool_versions/output_schema/eval_report_ref`；变更附评测报告 |
+| FR-GOV-07 | Tool Registry（轻量） | 至少登记工具名称、版本、schema、权限、状态；非 active 不可调用 |
+
+> 治理扩展（完整变更审批流 FR-GOV-02、数据域 FR-IAM-02、双控 FR-IAM-04 等）统一见附录 A，不占主线篇幅。
+
+---
+
+### 4.12 权限与数据治理（FR-IAM）
+
+| 编号 | 需求 | 验收要点 |
+|---|---|---|
+| FR-IAM-01 | 工具级权限 | 工具调用前校验授权；越权 403 且审计 |
+| FR-IAM-03 | 数据分级与外发 | 公开/商业敏感/PII 分级；外发只发必要字段与公开 LEI；导出按角色脱敏 |
+| FR-IAM-05 | 密钥与凭证 | 只走环境变量/密钥管理；不落日志、不进 trace |
+| FR-IAM-06 | 数据保留与删除 | 原始文件、行结果、trace、审计分别可配保留期；删除请求可执行并可审计 |
+| FR-IAM-07 | 上传文件生命周期 | 原始文件只保留必要周期；解析完成后按策略删除或归档；不复制到无关目录 |
+
+> 数据域隔离（FR-IAM-02）、双控（FR-IAM-04）列入 §8.2 设计预留，本期不实现。
+
+---
+
+### 4.13 人机协同（FR-HITL）
+
+| 编号 | 需求 | 验收要点 |
+|---|---|---|
+| FR-HITL-03 | 反馈闭环 | 改判原因入库；改判自动进入 badcase 候选（FR-ITER-01）；反馈可进评测集；进记忆需审批 |
+
+> 复核队列（FR-HITL-01）、双控（FR-HITL-02）、外部审批适配（FR-HITL-04）列入 §8.2 设计预留，本期不实现；本期人工纠正入口是 FR-BIZ-05 改判/回滚。
+
+---
+
+### 4.14 集成与部署（FR-INT）
+
+| 编号 | 需求 | 验收要点 |
+|---|---|---|
+| FR-INT-01 | 脚手架边界 | 不改底座路由/认证/RBAC/菜单/调度；插件 + 适配器接入；菜单/按钮权限/角色绑定通过 Alembic 幂等迁移落库 |
+| FR-INT-02 | 数据库与向量 | 支持关系型数据库内的向量检索；迁移可升降；向量能力缺失时回退词法 |
+| FR-INT-03 | 可运行与部署 | 可私有化部署、一条命令启动、健康检查、迁移可升降、镜像/版本可回滚；不做客户现场/驻场交付；Docker/Compose 配置在功能开发完成后统一落地 |
+| FR-INT-06 | 参考数据适配器 | GLEIF/CSV/别名导入统一接口；主链路不依赖具体来源；换源不改判定逻辑 |
+
+> 外部审批适配（FR-INT-04）、SSO/OIDC（FR-INT-05）列入 §8.2 设计预留，本期不实现。
+
+---
+
+### 4.15 界面与交互（FR-UX）
+
+| 编号 | 需求 | 验收要点 |
+|---|---|---|
+| FR-UX-01 | 作业列表 | 上传入口、状态/进度、行数统计、三档/原因码筛选、分页；空态与加载态明确 |
+| FR-UX-02 | 作业详情 | 时间线、metrics 卡片、进度条、取消按钮、行结果表、导出；展示数据版本/数据集版本/规则/模型/prompt 版本；SSE 断流显示“连接中断，重试中” |
+| FR-UX-03 | Trace 抽屉 | 展示 `step_no/phase/tool/tool_version/耗时/token/终止原因/候选来源`；只读；可定位到行 |
+| FR-UX-05 | 问一问抽屉 | 回答展示结构化引用，引用可点击定位到规则/行/文档片段；无引用显示“未命中”；viewer 可用 |
+| FR-UX-06 | 配置与版本 | 查看版本快照、配置、评测报告、回滚入口；按权限显示，不暴露密钥 |
+| FR-UX-07 | 权限与错误态 | viewer 不渲染改判/导出/配置按钮；403/404/429/超时/降级均有明确提示 |
+| FR-UX-09 | 评测报告页 | 展示数据集版本、L1/L2/L3 指标、消融对比、失败注入、成本/P95；只读可导出 |
+| FR-UX-10 | 数据版本标识 | 作业详情与导出展示数据来源/数据版本/数据集版本；缺失时明确提示，不静默 |
+| FR-UX-11 | 迭代工作台 | badcase 列表与筛选、归因编辑、改动登记、回归触发、迭代报告对比；报告只读可导出；viewer 只读报告 |
+| FR-UX-12 | 知识文档页 | 文档上传/列表/索引状态/重建入口；展示版本与解析状态；默认关闭时不暴露入口 |
+| FR-UX-13 | 演示与自证 | 首页“面试官样例”入口；只读演示账号；预置一个含 `AUTO/MULTI/UNABLE` 的样例作业，绑定固定数据/数据集版本；trace、评测报告、迭代报告齐全可回指；文档 RAG 问答可一键进入并展示 doc/chunk/页码引用；MCP `tools/list` 可一键查看 3 个只读工具（仅 demo 实例开启）；支持重跑 ≤10 行真实调用并计量成本；模型不可用/限流/403/SSE 断流有明确提示；P2 未实现入口不暴露，空态写“本期未实现” |
+
+> 复核队列页面（FR-UX-04）、Shadow 页面（FR-UX-08）列入 §8.2 设计预留，本期不实现。
+
+---
+
+### 4.16 MCP 只读工具服务（FR-MCP）
+
+> MCP 是工具出口，不是 Agent 运行时的替代品。只做 `tools/list` 与 `tools/call` 两个能力，不做资源、提示模板、采样与写入。首期只暴露 3 个稳定只读工具，`verify_registration / lookup_alias` 待 schema 稳定后再评估。
+
+| 编号 | 需求 | 验收要点 |
+|---|---|---|
+| FR-MCP-01 | 只读工具服务端 | 暴露 `search_entity / lookup_lei / lookup_jurisdiction` 三个只读工具；不暴露写入、判定、记忆写入工具 |
+| FR-MCP-02 | 鉴权与限流 | 服务账号 token 鉴权；越权 403；按调用方限流；每次调用写审计 |
+| FR-MCP-03 | schema 与版本 | 工具名、参数、返回 schema 与内部契约一致且版本化；不兼容请求返回明确错误码，不静默降级 |
+| FR-MCP-04 | 隔离与降级 | MCP 不可用不影响主链路；不承载 Agent 环；调用结果只作候选或只读信息；trace 记录调用来源 |
+
+---
+
+## 5. 非功能需求
+
+### 5.1 安全（NFR-SEC）
 
 | 编号 | 要求 |
 |---|---|
-| NFR-PERF-01 | 列表接口统一分页，`page_size` 上限 100；支持 `order_by` JSON |
-| NFR-PERF-02 | 数据库连接池默认 10 + 20 溢出，预检开启，30s 超时，1800s 回收 |
-| NFR-PERF-03 | 长连接：AI 对话走 WebSocket 流式；通知/健康检查走 SSE |
-| NFR-PERF-04 | LLM 请求总超时 60s、连接超时 10s；历史上下文仅 3 轮 |
-| NFR-PERF-05 | 缓存命中优先：系统参数与字典启动时加载到 Redis |
+| NFR-SEC-01 | 认证与会话复用底座；新增接口全部声明权限点 |
+| NFR-SEC-02 | 工具调用最小权限；只读白名单；无 shell/SQL/任意 HTTP |
+| NFR-SEC-03 | 提示注入防护：工具结果、文档内容一律视为数据 |
+| NFR-SEC-04 | 输出校验：schema、未知工具、超长参数、越权字段全部拦截 |
+| NFR-SEC-05 | 数据最小外发：公司名、国家、公开 LEI；不发明细、凭证、其他行 |
+| NFR-SEC-06 | 密钥只走环境变量/密钥管理；日志与 trace 脱敏 |
+| NFR-SEC-07 | 依赖锁定、镜像扫描、SBOM；禁止未审依赖 |
+| NFR-SEC-08 | 审计只追加；高风险操作双控列入 §8.2 设计预留 |
+| NFR-SEC-09 | verify 接口按用户/接口限流；批量导入、导出、问答分别限流 |
+| NFR-SEC-10 | 上传文件校验扩展名、大小与内容类型；禁止可执行文件与路径穿越 |
+| NFR-SEC-11 | MCP 只读、服务账号鉴权、按调用方限流、调用审计；不暴露写入/判定工具 |
 
-### 4.3 可用性与运维（NFR-AVAIL / OBS）
-
-| 编号 | 要求 |
-|---|---|
-| NFR-AVAIL-01 | 提供 `/monitor/health/check` 与 SSE 实时健康流 |
-| NFR-AVAIL-02 | 多 worker 部署时调度器通过 Redis 锁选主，异常退出自动接管 |
-| NFR-AVAIL-03 | 启动即失败：插件导入失败、路由冲突直接中止，不带病启动 |
-| NFR-OBS-01 | loguru 统一日志；响应头回传 `X-Request-ID`；登录/操作日志入库 |
-
-### 4.4 兼容与可维护（NFR-COMPAT / MAINT）
+### 5.2 性能与容量（NFR-PERF）
 
 | 编号 | 要求 |
 |---|---|
-| NFR-COMPAT-01 | 同一套代码兼容 MySQL/PostgreSQL/SQLite（JSON 列经 `JSONType` 适配） |
-| NFR-COMPAT-02 | 前端支持主流现代浏览器与移动端自适应布局 |
-| NFR-MAINT-01 | 后端 ruff 检查（line-length 200，规则集见 [pyproject.toml](file:///d:/WorkSpace/agent-platform/backend/pyproject.toml#L81-L139)）；前端 ESLint/TS 校验 |
-| NFR-MAINT-02 | 单元/集成测试分层；覆盖率口径见 [COVERAGE-PLAN](../COVERAGE-PLAN.md) |
-| NFR-MAINT-03 | 数据库变更必须走 Alembic 迁移，禁止手工改表 |
+| NFR-PERF-01 | 100 行作业（语义召回关闭）≤60s；行级并发可配 |
+| NFR-PERF-02 | 列表查询 1000 行 P95 ≤300ms |
+| NFR-PERF-03 | 阶段事件 ≤2s 到达；SSE 序列完整率 100% |
+| NFR-PERF-04 | 单行 Agent 超时 20s；token 预算 4000；工具超时 5s |
+| NFR-PERF-05 | 语义召回开启时给出额外时延预算；默认单行额外 P95 ≤500ms，超预算自动降级 |
+| NFR-PERF-06 | 单作业 ≤1 万行；并发作业默认 2；队列满时明确排队或拒绝，不静默丢弃 |
+| NFR-PERF-07 | 并发容量目标：20 个并发只读会话、2 个并发作业、单作业行并发默认 4（可配）；读接口与 SSE 不因作业排队不可用；目标需在 staging 压测验证，不作为未验证承诺 |
+| NFR-PERF-08 | 模型配额与演示保护：模型调用以配置 QPS/TPM 为上限，超限排队或降级 `MODEL_UNAVAILABLE`，不返回 5xx；演示重跑单用户同时 1 个、每日次数可配（默认 3），超限 429，不影响只读样例 |
 
-### 4.5 名单核验（NFR-VER）
+### 5.3 可靠性与运维（NFR-REL / NFR-AVAIL）
 
-| 编号 | 要求 | 测法 |
+| 编号 | 要求 |
+|---|---|
+| NFR-REL-01 | 作业/行级幂等；重启后可续跑，不重复计费 |
+| NFR-REL-02 | 有界队列与背压；并发可配 |
+| NFR-REL-03 | 单行/单工具失败不影响批次；熔断与重试有上限 |
+| NFR-REL-04 | 事务边界清晰；trace 完整；终态只落一次 |
+| NFR-REL-05 | 迁移可升降；镜像与配置可回滚；健康检查可用 |
+| NFR-AVAIL-01 | 月度可用性目标 ≥99.5%（不含计划维护）；本期不做承诺，见 §8.2 |
+| NFR-AVAIL-02 | 计划维护需提前通知；维护窗口内作业可暂停并续跑；本期不做承诺，见 §8.2 |
+
+### 5.4 成本（NFR-COST）
+
+| 编号 | 要求 |
+|---|---|
+| NFR-COST-01 | 每作业/每行成本可计算、可归因、可设预算；用真实 usage 对账 |
+| NFR-COST-02 | 超预算降级为 `UNABLE` 或停止调用，不得静默超支 |
+
+### 5.5 兼容与可维护（NFR-COMPAT / MAINT）
+
+| 编号 | 要求 |
+|---|---|
+| NFR-COMPAT-01 | Python 3.12；业务库与向量存储选型见 HLD；Redis 7 |
+| NFR-COMPAT-02 | 前端支持主流现代浏览器；接口版本化 |
+| NFR-COMPAT-03 | trace 有 schema 版本；跨版本 replay 必须可识别并给出明确不兼容提示 |
+| NFR-MAINT-01 | 后端 ruff、前端 ESLint/TS 校验；新增代码有对应用例 |
+| NFR-MAINT-02 | 数据库变更必须走 Alembic；禁止手工改表 |
+| NFR-MAINT-03 | 需求、设计、测试、计划使用统一编号与术语，禁止跨文档漂移 |
+| NFR-MAINT-04 | 新增依赖必须登记到 `requirements/*`、`pyproject.toml` 与 `uv.lock`，禁止临时安装或未登记依赖 |
+| NFR-MAINT-05 | 时间统一按 UTC 入库，接口与页面按 `settings.TIMEZONE` 展示 |
+
+### 5.6 合规（NFR-COMPL）
+
+| 编号 | 要求 |
+|---|---|
+| NFR-COMPL-01 | 关键决策可解释、可追溯、可复核 |
+| NFR-COMPL-02 | 数据保留、删除、导出策略可配置 |
+| NFR-COMPL-03 | 模型只做建议/候选；最终判定由规则与人工负责 |
+
+### 5.7 工程规范符合性（引用 SKILL.md）
+
+> 本节不引入新术语、不另立质量等级。工程规范检查清单以 [TEST §3](./TEST.md) 为唯一真源；本节只保留需求侧约束：所有已实现功能必须符合 `SKILL.md` §3 后端、§4 前端、§11 测试，且不得修改脚手架核心。
+
+---
+
+## 6. 数据与集成
+
+### 6.1 数据实体（逻辑）
+
+| 实体 | 用途 |
+|---|---|
+| 作业 | 状态机、版本快照、成本汇总 |
+| 行结果 | 三档结论、依据字段、复核状态 |
+| 执行轨迹 | 单行步骤、工具、观察摘要、决策、token、终止原因；replay 唯一真源 |
+| 改判记录 | 改判/回滚留痕，只追加 |
+| 别名记忆 | 人工确认的情节记忆 |
+| 向量索引 | 语义记忆与 RAG 索引 |
+| 数据清单/数据集 | 来源、版本、快照、校验和、真值、标注人、许可 |
+| 评测报告 | 数据集版本、指标、消融、失败注入、结论 |
+| badcase | 来源、行/轨迹引用、期望/实际、归因、状态、采集时间 |
+| 改动登记 | 改动范围、关联 badcase、预期影响、责任人、生效版本 |
+| 迭代报告 | 归因分布、改动清单、回归结果、前后对比、结论 |
+| 文档与切块 | 文档来源、版本、解析状态、切块内容、索引版本 |
+| MCP 调用记录 | 调用方、工具、参数摘要、结果状态、耗时、审计 |
+
+> 复核队列、Shadow 运行属于 §8.2 设计预留，不在本期数据实体范围内。
+
+### 6.2 数据生命周期
+
+1. 原始上传文件、行结果、trace、审计分别配置保留期；
+2. 删除请求必须可执行、可审计；审计记录不随业务数据物理删除；
+3. 导出按角色脱敏，默认不导出无关字段；
+4. trace 中 PII、密钥、完整请求头必须脱敏；
+5. 别名记忆有 TTL 与撤销状态；失效记忆不参与召回；
+6. 数据清单记录来源、版本、快照、校验和与负责人；无来源数据不得进主链路；
+7. 评测集主集必须使用真实数据；合成数据单独标记，不混入主集；
+8. 数据/索引/评测必须可按版本复跑。
+
+### 6.3 集成要求
+
+1. 认证、RBAC、菜单、文件、SSE、审计复用底座，不修改核心；
+2. 新接口统一 `/verify` 前缀（对外 `/api/v1/verify`），权限点 `module_verify:*`；
+3. 数据库与向量存储连接统一走环境变量；
+4. 外部模型只走 OpenAI 兼容接口；
+5. 外部审批只做适配器，不自建审批引擎（设计预留）；
+6. 所有写操作走审计；所有 Agent 步骤走 trace；
+7. 菜单、按钮权限与角色绑定通过 Alembic 幂等迁移落库，不依赖只改种子 JSON；
+8. 新增依赖按仓库规范登记到 `requirements/*`、`pyproject.toml`、`uv.lock`；
+9. Docker/Compose 等部署配置在功能开发完成后统一落地，开发期不阻塞；
+10. 首期只接 GLEIF 与人工别名，但参考数据访问走适配器，换源不改主链路；
+11. MCP 服务端复用内部工具契约与 Tool Gateway，不复制业务逻辑；MCP 不可用不影响主链路；
+12. 文档 RAG 复用同一向量存储与索引版本机制，独立开关，默认关闭。
+
+---
+
+## 7. 验收与追溯
+
+| 需求域 | 验收标准 | 关键证据 |
 |---|---|---|
-| NFR-01 | 可复算：同输入 + 同数据日期 + 同规则版本 → 结果字段级一致（排除 `id`/`decided_at`/`created_at`；仅对 `replay` 成立） | 重跑比对 |
-| NFR-02 | 审计：建作业/跑批/改判/导出全部留痕 | 查审计日志 |
-| NFR-03 | 降级不阻断：单行失败不影响其他行 | 注入异常行 |
-| NFR-04 | 性能：100 行 ≤60s（行级并发 4）；列表 P95 ≤300ms | 计时脚本 |
-| NFR-05 | 成本可计量：token 与调用次数逐作业统计 | 作业详情 |
-| NFR-06 | 可观测：失败能定位到行与阶段 | 事件回放 |
-| NFR-07 | 安全：凭证只走环境变量；对外只发 `{公司名, 国家}` | 抓包确认 |
-| NFR-08 | 兼容：Python 3.12、底座 3.4.1、SQLite/MySQL/PG | 多库启动 |
-| NFR-09 | 实验可复现：语义召回固定模型版本、离线预计算、结果缓存 | 同集重跑指标一致 |
-| NFR-10 | 追踪开销：trace 不得让批次耗时增加超过 5%（可选验证） | 开关 trace 对比 |
-| NFR-11 | 环有界：`EXPAND` 环单行 ≤6 工具调用 + ≤6 模型调用；环内耗时 ≤20s | 注入“永不 final”假模型，断言被截断 |
-| NFR-12 | replay 零模型：`replay` 整批 `model_calls=0`，不发起网络模型请求 | 抓包 + metrics 断言 |
-| NFR-13 | 可续跑（P1，可延后）：进程被杀重启后同一作业可续跑且不重复计费 | kill 后重启，断言已完成行不重算 |
-| NFR-14 | 知识库问答只读隔离：问答不影响行判定与 replay，不写 `verify_trace`；问答失败不阻断作业与详情页 | 问答期间重跑 replay，结果字段级一致 |
+| FR-BIZ | 导入、三档判定、改判/回滚、导出、SSE、trace/replay、行级重试、作业级恢复、幂等与去重、成本计量通过；错配 0；replay 一致 | 导入记录、行结果、导出文件、replay 报告、重试与 retry_of 记录、幂等键与去重记录 |
+| FR-AGT | 受控环、工具白名单、终止矩阵、越权拦截、上下文裁剪、降级、工具调用记录通过 | trace、终止原因、越权计数、工具调用记录 |
+| FR-PLAN / FR-MEM / FR-RAG | 计划 trace/replay、记忆 TTL/撤销、实体召回、文档只读问答、引用与索引生命周期通过 | 计划 trace、记忆审计、检索报告、引用 |
+| FR-MCP | 只读工具服务、鉴权、限流、schema 版本、隔离降级通过 | MCP 调用记录、403、限流与降级记录 |
+| FR-GOV / FR-IAM / FR-GW | 版本快照、回滚、审计、工具权限、密钥、模型/工具网关、成本预算、版本 pin 通过 | 版本快照、权限 403、网关降级记录 |
+| FR-INT | 插件边界、数据库/向量迁移、可运行部署、数据源适配器通过 | 启动、迁移、回滚、换源记录 |
+| FR-OBS / FR-EVAL | Trace、指标、审计、真实用量对账、离线评测、轨迹、消融、失败注入、红队通过 | 指标、评测报告、消融/失败注入报告 |
+| FR-DATA | 数据清单、真值、标注、版本、复跑一致、合规通过 | 数据清单、标注记录、复跑报告 |
+| FR-ITER | badcase 采集、归因、改动登记、回归门禁、前后对比、A/B 对比、迭代报告通过 | badcase 记录、改动登记、回归/对比/A-B 报告 |
+| FR-UX | 列表/详情/Trace/问答/配置/评测报告/迭代工作台/知识文档页/演示自证/错误态通过；viewer 权限正确 | 页面验收记录、权限截图、演示路径录屏、错误态验证 |
+| 工程规范 | §5.7 全部符合 | 三路径测试、lint、pytest、迁移、文档一致性 |
 
----
+### 7.1 验收环境与角色
 
-## 5. 权限矩阵（关键场景）
+- 环境：与生产同构的 staging，使用真实关系型数据库与向量检索存储；不使用 Docker 临时改造替代；
+- 并发：staging 用固定样例验证 20 个只读会话 + 2 个并发作业 + 单作业 4 行并发；模型配额按配置上限注入；
+- 数据：固定版本真实 GLEIF 快照 + 真实人工别名 + 固定版本评测集 + 注入集 + 对抗集 + 真实文档集（文档 RAG 开启时）；合成数据单独标记；
+- 模型：真实 OpenAI 兼容模型与 embedding；mock 只用于单测；
+- 签字角色：业务负责人（业务规则/抽样）、技术负责人（架构/性能）、reviewer（人工比对）、auditor（审计）；
+- 发布前必须完成一次回滚演练、一次 replay 一致性验证、一次同数据同版本复跑。
 
-| 能力 | 超管 | 系统管理员 | 普通用户 | verify reviewer | verify viewer |
-|---|---|---|---|---|---|
-| 系统管理全量 | ✅ | ✅ | ❌ | ❌ | ❌ |
-| 监控查看 | ✅ | ✅（按授权） | ❌ | ❌ | ❌ |
-| 定时任务管理 | ✅ | ✅ | ❌ | ❌ | ❌ |
-| 工作流编排 | ✅ | ✅ | ❌ | ❌ | ❌ |
-| AI 对话（query） | ✅ | 按授权 | ✅ | ❌ | ❌ |
-| AI 模型配置管理 | ✅ | 按授权（当前与 chat:update 共用） | ❌ | ❌ | ❌ |
-| AI 只读运维工具 | ✅（唯一） | ❌ | ❌ | ❌ | ❌ |
-| 名单核验导入/运行 | ✅ | ✅ | ❌ | ✅ | ❌ |
-| 名单核验改判/回滚 | ✅ | ✅ | ❌ | ✅ | ❌ |
-| 名单核验查看/问答 | ✅ | ✅ | ❌ | ✅ | ✅ |
+### 7.2 追溯矩阵
 
-> 已知问题：`module_ai:chat:update` 同时控制「会话重命名」与「模型配置写操作」，建议后续拆分为 `module_ai:model:manage`（详见 HLD §11 风险）。
+见 [TEST.md](./TEST.md) 的模块覆盖矩阵；需求编号、测试章节与证据必须一一对应。
 
----
+### 7.3 验收分层
 
-## 6. 数据与集成要求
-
-1. **数据保留**：登录/操作日志、工单、公告、版本按业务需要长期保留；软删除以 `is_deleted` 标记。
-2. **AI 外部集成**：仅通过 OpenAI 兼容接口（`base_url + api_key + model_id`），不做供应商专有 SDK 绑定。
-3. **数据库迁移**：每次模型变更生成 Alembic 版本文件；dev 启动自动 `upgrade head`。
-4. **默认数据**：菜单/字典/参数/用户通过 `backend/sql/*.json` 种子 + [initialize.py](file:///d:/WorkSpace/agent-platform/backend/app/scripts/initialize.py) 装配。
-5. **插件数据**：首期四张表由插件自带迁移创建（`verify_job`、`verify_row`、`verify_trace`、`verify_decision`，自 `2026_12_01_1700_verify_job_table.py` 起）；`verify_alias` 与 `verify_event` 后置。表前缀统一 `verify_`，主键沿用底座自增 `id`，对外标识用 `uuid`。
-6. **判定枚举闭集**：`verdict ∈ {AUTO, MULTI, UNABLE}`；`reason_code`、`job.status`、`role` 见 §3.8.4。
-
----
-
-## 7. 验收标准与追溯
-
-| 需求组 | 验收标准 | 对应测试 |
+| 层 | 范围 | 要求 |
 |---|---|---|
-| VER-01~09 / FR-01~19 | 按 §3.8.2 每条 FR 的验收要点逐条通过 | TEST §4.7、§4.8 |
-| NFR-VER-01~14 | 按 §4.5 测法通过 | TEST §4.8、§6 |
-| 底座能力（认证/系统/监控/任务/AI/文件/生成） | 由平台验收，基线见 COVERAGE-PLAN | 底座测试 |
-| 全局 | 后端 `uv run pytest` 全绿、ruff 无新增问题；前端 `pnpm build` 通过 | TEST §2 |
+| 主线验收（可现场证明） | 导入/判定/改判/导出、trace/replay、评测复跑、badcase 迭代、权限与错误态 | 本轮评审必须现场演示，证据可当场复跑 |
+| 发布前验收（需环境与账期） | 并发压测（20 只读 + 2 作业）、供应商 usage/账单误差 ≤5%、同构 staging、回滚演练、镜像扫描与 SBOM | 发布前置条件，不进入日常演示；证据归档 |
+
+> 主线验收不依赖账期或外部环境；发布前验收不以估算或截图替代。
 
 ---
 
-## 8. 假设、依赖与待确认项
+## 8. 范围边界
 
-| 编号 | 内容 | 影响 |
+### 8.1 本期实现范围
+
+业务闭环、Agent 运行时、受控规划、记忆、RAG（实体召回 + 文档只读问答）、MCP 只读工具服务、治理与版本（轻量）、权限与数据（基础）、网关与成本、反馈闭环、可观测、评测、集成与部署、界面与交互、演示与自证、数据真实性。本期范围以本节清单为准；能力归属（自研/底座）以 [HLD §4.3](./HLD.md) 为唯一矩阵，本节不重复；验收映射见 TEST §5。
+
+### 8.2 设计预留（本期不实现）
+
+| 编号 | 需求 | 原因 |
 |---|---|---|
-| Q-01 | 名单核验 M3~M6 后端接口尚未实现（当前仅 M1 探针与 M2 作业表），前端仅有类型与常量占位 | FR 需求按 [PLAN §4](../PLAN.md) 排期 |
-| Q-02 | AI 附件上传前端已有入口，后端未消费 `files` 字段 | 需求方需确认是否纳入 |
-| Q-03 | AI 无配额/限流/内容审核，普通用户可自定义模型端点（安全风险） | 需补策略 |
-| Q-04 | 对象存储 SDK（boto3/COS/OBS/SFTP）未在 `pyproject.toml` 声明，按需安装 | 部署一致性 |
-| Q-05 | `module_ai:chat:update` 权限粒度过粗 | 建议拆分 |
-| Q-06 | 生产必须配置 `SECRET_KEY`、`DATA_ENCRYPTION_KEY`、`PROD_CORS_ORIGINS` | 缺失将降低安全性或导致 CORS 拒绝 |
+| FR-GOV-02 | 完整变更审批流 | 小团队不设双负责人审批；版本 + 评测报告已足够 |
+| FR-IAM-02 | 数据域隔离 | 本期单租户 |
+| FR-IAM-04 | 双控 | 本期只保留权限与审计 |
+| FR-HITL-01 | 复核队列 | 本期只保留改判/回滚 |
+| FR-HITL-02 | 双控 | 同上 |
+| FR-HITL-04 | 外部审批适配 | 不自建 BPM |
+| FR-OBS-03 | 告警与 SLO | 本期不做可用性承诺 |
+| FR-SHD-01~03 | Shadow 运行 | 本期不做灰度/影子 |
+| FR-UX-04 | 复核队列页面 | 与 FR-HITL-01 同步预留 |
+| FR-UX-08 | Shadow 页面 | 与 FR-SHD 同步预留 |
+| FR-INT-04 | 外部审批适配 | 同上 |
+| FR-INT-05 | SSO/OIDC | 只做设计预留 |
+| 其他 | 多轮对话、Multi-Agent、多租户 | 不在本期范围 |
+| 其他 | 扩展版本快照字段、审计默认保留期、治理扩展细节 | 见附录 A，不占主线 |
+
+> 设计预留项不得以空实现、假接口、TODO、静默返回或假数据出现在系统中；对应菜单/接口/页面不暴露。
+>
+> **多轮对话边界**：本项目定位为批量受控 Agent，不是会话型 Agent；问一问为单次只读，不保存跨轮上下文。若后续需要会话式交互，扩展点为 QA 会话表 + 工作记忆，不改判定链路。
+>
+> 治理扩展项的说明与取舍统一见 §10 附录 A，不在主线重复展开。
+
+### 8.3 不做
+
+客户现场/驻场/POC/交付 SOP、容灾、自建审批流、开放式 ReAct、多租户 SaaS、H5/小程序。
+
+---
+
+## 9. 需求变更管理
+
+1. 任何影响 FR/NFR、状态机、原因码、权限点、数据实体、工程规范的变更必须评审；
+2. 变更记录至少包含：原因、影响范围、回滚方案、涉及文档与版本；
+3. 变更后同步更新 HLD/LLD/TEST/PLAN，并重新跑评测门禁；
+4. 新增原因码、状态、权限点视为接口契约变更，必须同步测试与前端；
+5. 范围调整必须同时说明“实现/设计预留/不做”，禁止出现“设计预留但半成品上线”；
+6. 优先级与排期变更只改 PLAN，不改 SRS/HLD/LLD/TEST 的结构。
+
+---
+
+## 10. 附录 A：治理与版本扩展（非主线）
+
+> 本节收纳从主线移出的治理细节，保证可查但不稀释主线。这里的内容不作为 P0/P1 演示重点；设计预留项仍不得以半成品出现。
+
+### A.1 扩展版本快照字段
+
+核心 5 字段见 FR-GOV-01。以下扩展字段随作业记录，用于 replay 与审计：
+
+| 字段 | 用途 |
+|---|---|
+| `prompt_hash` | 校验 prompt 内容未被隐式修改 |
+| `tool_versions` | 工具集版本，支持多工具并存 |
+| `index_version` | 向量/词法索引版本 |
+| `embedding_version` | 嵌入模型版本 |
+| `dataset_version` | 评测集版本 |
+| `trace_schema_version` | trace 结构版本，跨版本 replay 识别 |
+| `config_snapshot` | 阈值与开关快照 |
+
+### A.2 治理扩展项
+
+治理扩展项清单、编号与预留原因以 §8.2 为准，本节不重复。补充两点：
+
+- 审计保留默认 180 天，可配；
+- 本期为单租户；多租户与 SSO 只做设计预留。
+
+### A.3 取舍说明
+
+- 治理扩展不是能力缺失，而是**主动降级**：中小公司场景下，交付速度、真实效果与成本优先；
+- 被降级项必须保持“不暴露、不半成品”，验收见 [TEST.md](./TEST.md) §17；
+- 若后续客户提出合规要求，按 §9 变更流程恢复，不直接改主线章节。

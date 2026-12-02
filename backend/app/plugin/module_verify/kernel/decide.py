@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .match import Candidate
+from .reasons import ReasonCode
 
 AUTO_THRESHOLD = 0.92
 MULTI_THRESHOLD = 0.75
@@ -45,19 +46,19 @@ def decide(raw_name: str, raw_country: str | None, candidates: list[Candidate]) 
     """
     name = (raw_name or "").strip()
     if not name:
-        return Decision("UNABLE", "INPUT_NAME_MISSING", None, [])
+        return Decision("UNABLE", ReasonCode.INPUT_NAME_MISSING, None, [])
     if not candidates:
-        return Decision("UNABLE", "NO_CANDIDATE", None, [])
+        return Decision("UNABLE", ReasonCode.NO_CANDIDATE, None, [])
     if len(candidates) > CANDIDATE_LIMIT:
-        return Decision("UNABLE", "CANDIDATE_OVERFLOW", None, candidates[:CANDIDATE_LIMIT])
+        return Decision("UNABLE", ReasonCode.CANDIDATE_OVERFLOW, None, candidates[:CANDIDATE_LIMIT])
 
     top = candidates[0]
     if raw_country and top.country and top.country != raw_country and top.score < AUTO_THRESHOLD:
-        return Decision("UNABLE", "COUNTRY_MISMATCH", top, candidates)
+        return Decision("UNABLE", ReasonCode.COUNTRY_MISMATCH, top, candidates)
 
     second_score = candidates[1].score if len(candidates) > 1 else 0.0
     if top.score >= AUTO_THRESHOLD and (top.score - second_score) >= AUTO_MARGIN:
         return Decision("AUTO", None, top, candidates)
     if top.score >= MULTI_THRESHOLD:
         return Decision("MULTI", None, top, candidates)
-    return Decision("UNABLE", "LOW_CONFIDENCE", top, candidates)
+    return Decision("UNABLE", ReasonCode.LOW_CONFIDENCE, top, candidates)

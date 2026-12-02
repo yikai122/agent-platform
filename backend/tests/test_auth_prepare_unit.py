@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -164,8 +163,9 @@ async def test_captcha_states(monkeypatch) -> None:
 
 async def test_prepare_reloads_roles(monkeypatch) -> None:
     """微信/OAuth 登录前必须预加载 roles.menus，避免 AsyncSession 懒加载 MissingGreenlet。"""
-    import app.modules.system.auth.service as mod
     from types import SimpleNamespace
+
+    import app.modules.system.auth.service as mod
 
     captured: dict = {}
 
@@ -187,8 +187,9 @@ async def test_prepare_reloads_roles(monkeypatch) -> None:
 
 async def test_prepare_commits_on_sqlite(monkeypatch) -> None:
     """SQLite 下必须提交短事务，避免登录日志独立事务等满写锁超时。"""
-    import app.modules.system.auth.service as mod
     from types import SimpleNamespace
+
+    import app.modules.system.auth.service as mod
 
     committed = {"value": False}
 

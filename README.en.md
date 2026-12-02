@@ -218,7 +218,7 @@ Every deploy backs up to `backups/<tag>-<timestamp>` first; backup failure abort
 
 ### Known gaps
 
-See [`docs/COVERAGE-PLAN.md`](docs/COVERAGE-PLAN.md). Remaining: data-scope coverage on delete/clear/status paths, frontend i18n consistency and about 63% backend coverage.
+See [`docs/engineering/COVERAGE-PLAN.md`](docs/engineering/COVERAGE-PLAN.md). Remaining: data-scope coverage on delete/clear/status paths, frontend i18n consistency and about 63% backend coverage.
 
 </details>
 

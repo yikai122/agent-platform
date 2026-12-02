@@ -1,0 +1,14 @@
+"""原因码闭集（SRS §4.0）。
+
+新增或修改原因码属于接口契约变更，必须同步 TEST 与前端（SRS §9）。
+"""
+
+
+class ReasonCode:
+    """判定与导入阶段使用的原因码。"""
+
+    INPUT_NAME_MISSING = "INPUT_NAME_MISSING"
+    NO_CANDIDATE = "NO_CANDIDATE"
+    CANDIDATE_OVERFLOW = "CANDIDATE_OVERFLOW"
+    COUNTRY_MISMATCH = "COUNTRY_MISMATCH"
+    LOW_CONFIDENCE = "LOW_CONFIDENCE"

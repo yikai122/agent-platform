@@ -61,7 +61,7 @@
 - 生产部署、备份和不可逆操作边界；
 - 当前已统一的账号/角色编码契约。
 
-测试覆盖与执行记录见 [`docs/COVERAGE-PLAN.md`](./docs/COVERAGE-PLAN.md)。AI 不应只凭“页面能打开”判断功能通过，写操作必须真实执行并清理测试数据。
+测试覆盖与执行记录见 [`docs/engineering/COVERAGE-PLAN.md`](./docs/engineering/COVERAGE-PLAN.md)。AI 不应只凭“页面能打开”判断功能通过，写操作必须真实执行并清理测试数据。
 
 ## 🖥️ 界面一览
 
@@ -350,7 +350,7 @@ docker compose up -d --force-recreate backend
 
 ## 8. 已知遗留问题
 
-当前覆盖基线与剩余缺口见 [`docs/COVERAGE-PLAN.md`](docs/COVERAGE-PLAN.md)。仍需关注：
+当前覆盖基线与剩余缺口见 [`docs/engineering/COVERAGE-PLAN.md`](docs/engineering/COVERAGE-PLAN.md)。仍需关注：
 
 1. 会话失效机制：停用/改密/收回权限已在下一个请求生效；
 2. 数据权限注入完整性：删除/清空/改状态等路径需继续核验；

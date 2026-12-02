@@ -126,7 +126,18 @@ class OperationLogRoute(APIRoute):
                     "description": (route.summary or "") if route else "",
                     "request_ip": get_client_ip(request),
                 }
-                response.background = BackgroundTask(_write_operation_log_async, log_data)
+                # 改写 background 时必须保留业务已有任务（如 verify 的运行作业），
+                # 否则写接口里的 BackgroundTasks 会被操作日志覆盖而永不执行。
+                previous_background = response.background
+
+                async def _run_background() -> None:
+                    try:
+                        if previous_background is not None:
+                            await previous_background()
+                    finally:
+                        await _write_operation_log_async(log_data)
+
+                response.background = BackgroundTask(_run_background)
             except Exception:
                 logger.warning("操作日志采集异常: {}", request.url.path, exc_info=True)
             return response

@@ -11,6 +11,7 @@ from .decide import (
 )
 from .match import Candidate, MatchIndex, similarity
 from .normalize import normalize
+from .reasons import ReasonCode
 
 __all__ = [
     "AUTO_THRESHOLD",
@@ -18,6 +19,7 @@ __all__ = [
     "Candidate",
     "Decision",
     "MatchIndex",
+    "ReasonCode",
     "decide",
     "normalize",
     "similarity",

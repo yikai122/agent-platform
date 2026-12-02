@@ -3,11 +3,13 @@
 | 项 | 内容 |
 |---|---|
 | 文档编号 | AGP-PLAN-001 |
-| 版本 | v6.2 |
+| 版本 | v6.4 |
 | 状态 | 当前进度与里程碑 |
 | 日期 | 2026-12-02 |
 | 关联 | [SRS](./design/SRS.md)、[HLD](./design/HLD.md)、[LLD](./design/LLD.md)、[TEST](./design/TEST.md) |
 
+> v6.4：补齐 `verify_job` 的版本/计量快照字段并应用迁移；M2 描述更新。
+> v6.3：按用户要求卸载 `.venv` 中的 LangGraph 与孤儿依赖，保留 pgvector；依赖文件保持 HEAD。
 > v6.2：按用户要求回退依赖文件改动；LangGraph/pgvector 仅保留在 `.venv`，项目依赖登记待确认。
 > v6.1：记录 LangGraph/pgvector 依赖与远程 vector 扩展已就绪；里程碑状态不变。
 > v6.0：按 P0/P1/P2 重构里程碑，补齐当前进度、L2 前置确认与回滚点。
@@ -44,7 +46,7 @@ P2 接口（6）：`POST /doc`、`GET /doc`、`POST /doc/qa`、`POST /doc/{id}/r
 | 里程碑 | 状态 | 说明 |
 |---|---|---|
 | M1 基础接入 | 已完成 | 插件发现、`GET /verify/ping`、权限码、菜单迁移、前端占位页 |
-| M2 核心数据模型 | 已完成（最小字段集） | `verify_job/row/trace/decision` 4 张表 + 迁移；job 的 agent/prompt/index/embedding 等快照字段与 `verify_dataset` 在 M3 补齐 |
+| M2 核心数据模型 | 已完成（核心 4 表 + job 快照字段） | `verify_job/row/trace/decision` 4 张表 + 迁移；job 的版本与计量字段已补齐；`verify_dataset` 在 M3 补齐 |
 | M3 词法基线与作业管理 | 未开始 | P0 |
 | M4 Agent 运行时与判定闭环 | 未开始 | P0，需先确认 LangGraph 依赖（L2） |
 | M5 评测与效果迭代 | 未开始 | P1 |
@@ -140,7 +142,7 @@ P2 接口（6）：`POST /doc`、`GET /doc`、`POST /doc/qa`、`POST /doc/{id}/r
 
 | 项 | 里程碑 | 处理 |
 |---|---|---|
-| LangGraph | M4 | 已安装到 `backend/.venv`（1.2.25）并验证可导入；依赖文件已按用户要求回退，M4 开工前需先确认登记 |
+| LangGraph | M4 | 已从 `backend/.venv` 卸载（按用户要求清理）；M4 开工前需正式登记并处理 certifi/idna 依赖；依赖文件保持 HEAD |
 | pgvector + `vector` 扩展 | M6 | Python 包 0.5.1 已安装到 `backend/.venv`；远程 PG 16.15 已装 `vector 0.6.0`，距离运算与 HNSW 索引验证通过；依赖登记待确认 |
 | 表结构/接口签名 | M3~M7 | 先更新 LLD，再写代码与迁移 |
 | Docker/Compose | 全程 | 开发期冻结；功能完成后再统一落地 |

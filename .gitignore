@@ -70,7 +70,6 @@ frontend/web/.env.production
 
 .plan
 CLAUDE.md
-AGENTS.md
 .codebuddy
 .agent
 .workbuddy
@@ -86,3 +85,6 @@ tmp
 
 # local release artifacts
 .release-assets/
+
+# 面试复习资料（本地学习文档，不入库）
+docs/interview/

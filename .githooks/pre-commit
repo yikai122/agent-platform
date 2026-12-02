@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# 根级提交前门禁：优先复用成熟工具（lint-staged / ruff），只保留必要的兜底检查
+set -u
+
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged" ] && exit 0
+
+failed=0
+
+# 兜底 1：敏感文件（.env.example 允许提交）
+sensitive=$(printf '%s\n' "$staged" \
+  | grep -Ei '(^|/)(\.env($|\.)|[^/]+\.(pem|key|p12|pfx|crt)$|id_rsa|id_ed25519)' \
+  | grep -Eiv '(^|/)\.env\.example$' || true)
+if [ -n "$sensitive" ]; then
+  echo "[pre-commit] 拒绝提交敏感文件："
+  printf '%s\n' "$sensitive" | while IFS= read -r p; do echo "  - $p"; done
+  failed=1
+fi
+
+# 兜底 2：超大文件（>5MB）与私钥内容
+limit=$((5 * 1024 * 1024))
+while IFS= read -r f; do
+  [ -z "$f" ] && continue
+  size=$(git cat-file -s ":$f" 2>/dev/null || echo 0)
+  if [ "$size" -gt "$limit" ]; then
+    echo "[pre-commit] 文件超过 5MB: $f"
+    failed=1
+    continue
+  fi
+  if [ "$size" -gt 0 ] && [ "$size" -le 1048576 ] \
+    && git show ":$f" 2>/dev/null | grep -q -- "-----BEGIN [A-Z ]*PRIVATE KEY-----"; then
+    echo "[pre-commit] 检测到私钥内容: $f"
+    failed=1
+  fi
+done < <(printf '%s\n' "$staged")
+
+# 前端：交给 lint-staged（读取 frontend/web/package.json 配置）
+if printf '%s\n' "$staged" | grep -q '^frontend/web/'; then
+  if [ -x frontend/web/node_modules/.bin/lint-staged ]; then
+    echo "[pre-commit] lint-staged 检查前端暂存文件..."
+    if ! (cd frontend/web && ./node_modules/.bin/lint-staged); then
+      failed=1
+    fi
+  else
+    echo "[pre-commit] 未安装 frontend/web 依赖，跳过 lint-staged"
+  fi
+fi
+
+# 后端：ruff 只检查暂存区的 Python 文件
+py_files=$(printf '%s\n' "$staged" | grep -E '\.py$' || true)
+if [ -n "$py_files" ]; then
+  if command -v uv >/dev/null 2>&1; then
+    echo "[pre-commit] ruff 检查暂存区 Python 文件..."
+    # shellcheck disable=SC2086
+    if ! uv run --project backend ruff check $py_files; then
+      echo "[pre-commit] ruff 未通过。若确认为既有基线问题，可用 git commit --no-verify 跳过。"
+      failed=1
+    fi
+  else
+    echo "[pre-commit] 未找到 uv，跳过 ruff 检查"
+  fi
+fi
+
+exit "$failed"

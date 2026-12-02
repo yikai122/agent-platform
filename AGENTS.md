@@ -1,14 +1,25 @@
 # Agent 协作规则
 
 > 本文件只写 AI 的行为边界与工作流程，不写系统设计。
-> 文档地图与唯一真源见 [docs/README.md](docs/README.md)；工程规范见 [TEST.md 第 3 节](docs/design/TEST.md)。
+> 文档地图与唯一真源见 [docs/README.md](docs/README.md)；工程规范见 [TESTING.md 第 3 节](docs/engineering/TESTING.md)。
+>
+> **格式与借鉴**：入口文件遵循 [agents.md](https://agents.md/) 开放约定；任务拆分参考 [Spec Kit](https://github.com/github/spec-kit) 的 constitution → spec → plan → tasks；任务卡字段参考 KEP/RFC 的 Goals / Non-goals / Risks。标准建议的内容按下表分流，本文件不复述：
+>
+> | agents.md 建议内容 | 承载位置 |
+> |---|---|
+> | 项目概览、文档地图 | [docs/README.md](docs/README.md) |
+> | 构建 / 测试 / 验收命令 | 本文件 §7；细则见 [TESTING.md §3](docs/engineering/TESTING.md) |
+> | 代码风格与工程规范 | [TESTING.md §3](docs/engineering/TESTING.md) |
+> | 架构与关键决策 | [architecture.md](docs/architecture.md)、[design/README.md](docs/design/README.md)、[decisions/README.md](docs/decisions/README.md) |
+> | 安全边界与红线 | 本文件 §4 |
+> | 规格与任务拆分 | [requirements.md](docs/requirements.md)、[design/README.md](docs/design/README.md)、[PLAN.md](docs/PLAN.md)、[TASK-CARD.md](docs/engineering/TASK-CARD.md) |
 
 ## 0. 优先级与冲突裁决
 
 1. 用户当次明确指令（仅对当次任务生效）
 2. [PLAN.md](docs/PLAN.md)：范围、阶段、优先级、排期
-3. [SRS.md](docs/design/SRS.md)、[HLD.md](docs/design/HLD.md)、[LLD.md](docs/design/LLD.md)：需求与契约
-4. [TEST.md 第 3 节](docs/design/TEST.md)：工程规范唯一真源
+3. [requirements.md](docs/requirements.md)、[architecture.md](docs/architecture.md)、[design/README.md](docs/design/README.md)、[decisions/README.md](docs/decisions/README.md)：需求与契约
+4. [TESTING.md §3](docs/engineering/TESTING.md)：工程规范唯一真源
 5. [SKILL.md](SKILL.md)：脚手架用法参考
 6. [CONTRIBUTING.md](CONTRIBUTING.md) 与上游默认约定
 
@@ -19,14 +30,14 @@
 
 1. 读 [docs/README.md](docs/README.md) 的"唯一真源"表，确认该看哪份文档。
 2. 读 PLAN 对应里程碑与验收口径。
-3. 读 SRS/LLD 相关条款与 TEST 对应用例。
+3. 读 requirements/design 相关条款与 TESTING 对应用例。
 4. 查 SKILL 的脚手架用法与现成组件，能复用则复用。
 5. `docs/interview/` 禁止读取、引用、修改，也不得在代码或文档中链接。
 
 ## 2. 任务卡与交付纪律
 
 任务必须填满 6 项：目标、允许改动、禁止改动、契约依据、验收命令、回滚点；缺项先向用户确认。
-模板见 [AI-TASK-CARD.md](docs/engineering/AI-TASK-CARD.md)。
+模板见 [TASK-CARD.md](docs/engineering/TASK-CARD.md)。
 
 - 一个任务一个 PR，有效 diff 建议不超过 300 行；超出先拆分。
 - 禁止顺手重构、禁止改无关文件、禁止夹带格式化。
@@ -48,7 +59,7 @@ L2 方案至少包含：改动内容、影响面、兼容性、迁移与回滚�
 - 修改 `docker/`、`docker-compose*.yaml`、`deploy.sh`、镜像/端口/volume/network/健康检查。
 - 修改脚手架核心：`app/core/`、`app/api/v1/routers.py`、认证、RBAC、菜单、调度、`app/modules/ai`。
 - 修改已有 Alembic 迁移历史、直接调用 `create_all`、跳过迁移。
-- 修改接口签名、响应信封、权限标识而未先更新 LLD。
+- 修改接口签名、响应信封、权限标识而未先更新 `docs/design/08-api-contract.md`。
 - 修改评测真值、数据集来源或统计口径。
 - 新增/升级依赖、修改 CI workflow。
 - 运行会改写锁文件的命令（`uv lock`/`uv add`/`uv sync`）、安装系统级软件；用 Docker 挂载系统目录等方式绕过 sudo/权限。
@@ -59,9 +70,9 @@ L2 方案至少包含：改动内容、影响面、兼容性、迁移与回滚�
 
 ## 5. 技术基线与取舍
 
-1. 项目契约优先：HLD/LLD 已定的选型与边界，不因某个开源项目而重写。
+1. 项目契约优先：architecture/design 已定的选型与边界，不因某个开源项目而重写。
 2. 脚手架优先复用：模块结构、权限、响应信封、插件发现、i18n 以 SKILL 为准。
-3. 编排选型以 HLD 为准（LangGraph），实现契约以 LLD 为准；引入新框架/依赖属 L2，先给 ADR。
+3. 编排选型以 architecture/design 为准（LangGraph），实现契约以 design/08-api-contract.md 为准；引入新框架/依赖属 L2，先给 ADR。
 4. 开源 Agent 工程只作模式校验，不拷贝代码、不默认引依赖：MCP 的工具边界、OpenTelemetry GenAI 的可观测、Ragas/DeepEval/promptfoo 的评测组织、Spec Kit 的 spec→plan→tasks 拆分。
 
 ## 6. 项目特定约束（其他文档未覆盖）

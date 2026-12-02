@@ -1,37 +1,58 @@
 # 文档索引
 
-> 本目录是项目的设计与工程文档入口。`docs/interview/` 仅用于个人面试复习，不被工程引用。
+> 唯一文档入口。结构参考成熟项目的「单一索引 + 小型架构页 + 主题化设计文档」。
+> 批次 1 已归位旧文档；批次 2 已把 HLD / LLD 拆为 `design/00-07` 与 `decisions/`；批次 3 合并前端规范。
 
-## 一、核心文档
+## 1. 入口
 
-| 文档 | 作用 | 读者 |
+| 文档 | 用途 | 读者 |
 |---|---|---|
-| [PLAN.md](./PLAN.md) | 唯一优先级、里程碑、门禁、风险 | 自己 / 技术负责人 |
-| [design/SRS.md](./design/SRS.md) | 需求、范围、状态机、验收口径 | 业务 / 测试 / 面试官 |
-| [design/HLD.md](./design/HLD.md) | 架构、选型、ADR、能力归属 | 技术负责人 / 面试官 |
-| [design/LLD.md](./design/LLD.md) | 文件级模块、表、接口、配置、契约 | 开发 / 测试 |
-| [design/TEST.md](./design/TEST.md) | 用例矩阵、工程规范、验收标准 | 测试 / 发布 |
-| [UI-ENGINEERING-SPEC.md](./UI-ENGINEERING-SPEC.md) | 前端工程契约 | 前端 |
-| [DESIGN-SPEC.md](./DESIGN-SPEC.md) | 视觉与品牌规范 | 前端 / 设计 |
-| [engineering/COVERAGE-PLAN.md](./engineering/COVERAGE-PLAN.md) | 脚手架测试覆盖率基线 | 工程参考 |
-| [engineering/runbook.md](./engineering/runbook.md) | 故障处置手册 | 运维 / 演示保障 |
+| [README.md](../README.md) | 项目总览与快速开始 | 访客 / 开发 |
+| [AGENTS.md](../AGENTS.md) | AI 工作指令：权限、流程、边界 | AI / 开发 |
+| [PATCH.md](../PATCH.md) | 与 FastapiAdmin 上游的偏离记录 | 维护者 |
+| [SKILL.md](../SKILL.md) | 脚手架用法 | 开发 |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | 贡献流程与验收命令 | 贡献者 |
+| [CHANGELOG.md](../CHANGELOG.md) | 变更记录 | 发布 |
 
-## 二、唯一真源
+## 2. 计划与需求
 
-| 内容 | 唯一真源 |
+| 文档 | 用途 |
+|---|---|
+| [PLAN.md](./PLAN.md) | 范围、里程碑、门禁、回滚（唯一计划真源） |
+| [requirements.md](./requirements.md) | 需求、状态机、验收口径 |
+
+## 3. 架构与设计
+
+| 文档 | 用途 | 状态 |
+|---|---|---|
+| [architecture.md](./architecture.md) | 5 分钟速览：边界、模块、运行模式、质量门禁 | 当前 |
+| [design/README.md](./design/README.md) | 设计文档索引（00-07） | 当前 |
+| [design/00-architecture.md](./design/00-architecture.md) | 架构原则、上下文、选型、模块、部署、风险 | 当前 |
+| [decisions/README.md](./decisions/README.md) | 架构决策记录（25 条） | 当前 |
+
+## 4. 工程手册
+
+| 文档 | 用途 |
+|---|---|
+| [engineering/TASK-CARD.md](./engineering/TASK-CARD.md) | 任务卡模板 |
+| [engineering/TESTING.md](./engineering/TESTING.md) | 用例、命令、验收标准 |
+| [engineering/RUNBOOK.md](./engineering/RUNBOOK.md) | 故障处置 |
+| [engineering/archive/COVERAGE-BASELINE.md](./engineering/archive/COVERAGE-BASELINE.md) | 归档：脚手架覆盖率基线（非门禁） |
+
+## 5. 前端规范
+
+| 文档 | 用途 | 状态 |
+|---|---|---|
+| [UI-ENGINEERING-SPEC.md](./UI-ENGINEERING-SPEC.md) | 前端工程契约 | 过渡，批次 3 归入 `ux/` |
+| [DESIGN-SPEC.md](./DESIGN-SPEC.md) | 品牌与视觉 | 过渡，批次 3 拆为 `ux/BRAND.md` |
+
+## 6. 唯一真源
+
+| 内容 | 真源 |
 |---|---|
 | 优先级、里程碑、门禁 | `PLAN.md` |
-| 需求、范围、验收口径 | `design/SRS.md` |
-| 架构、选型、能力归属、ADR | `design/HLD.md` |
-| 文件级模块树、接口、表、配置 | `design/LLD.md` |
-| 工程规范清单、用例、验收 | `design/TEST.md` |
-
-## 三、当前实现状态
-
-实现进度以 [PLAN.md](./PLAN.md) 为准；SRS/HLD/LLD/TEST 描述的是目标设计，不代表已实现。
-
-## 四、与脚手架 SKILL.md 的对应
-
-- SKILL.md §3 的“路由统一注册”在插件场景由 `app/core/discover.py` 承接，不修改 `app/api/v1/routers.py`；
-- `module_verify` 为单功能插件，采用平铺布局；SKILL.md §3 的 `module/feature` 示例适用于多级模块；
-- SKILL.md §11.2 的 `docs/TEST-COVERAGE.md` 在本项目由 [design/TEST.md](./design/TEST.md) 与 [engineering/COVERAGE-PLAN.md](./engineering/COVERAGE-PLAN.md) 承接。
+| 需求、范围、验收口径 | `requirements.md` |
+| 架构、选型、ADR | `architecture.md` + `design/00-architecture.md` + `decisions/README.md` |
+| 文件 / 接口 / 表契约 | `design/01-domain-model.md` + `design/06-api-contract.md` |
+| 工程规范、用例、验收 | `engineering/TESTING.md` |
+| 与上游偏离 | `../PATCH.md` |

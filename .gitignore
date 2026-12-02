@@ -62,9 +62,6 @@ frontend/web/.env
 frontend/web/.env.development
 frontend/web/.env.production
 
-# frontend/docs/*
-!frontend/docs/.gitkeep
-
 # frontend/app/*
 !frontend/app/.gitkeep
 

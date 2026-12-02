@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 从 design/tokens.json 生成三端 token 文件。
+ * 从 design/tokens.json 生成 Web / App 两端 token 文件。
  * 运行：node scripts/design-tokens/generate.mjs
  */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -77,32 +77,6 @@ html.dark {
   --fa-dialog-bg: ${component.dialogBgDark};
   --fa-popover-bg: ${component.popoverBgDark};
   --fa-overlay-bg: ${component.overlayDark};
-}
-`
-);
-
-// ---- Docs ----
-write(
-  resolve(root, "frontend/docs/.vitepress/theme/styles/brand-tokens.generated.css"),
-  `/* 由 design/tokens.json 生成，请勿手改。 */
-:root {
-  --fa-brand-blue: ${brand.blue};
-  --fa-brand-violet: ${brand.violet};
-  --fa-brand-gradient: ${brand.gradient};
-  --vp-brand-gradient: ${brand.gradient};
-  --fa-border: ${neutral.border};
-  --fa-shadow-card: ${shadow.card};
-}
-
-.dark {
-  --vp-c-bg: ${neutral.darkSurface1};
-  --vp-c-bg-alt: ${neutral.darkSurface2};
-  --vp-c-bg-soft: ${neutral.darkSurface2};
-  --vp-c-divider: ${neutral.darkBorder};
-  --vp-c-border: ${neutral.darkBorder};
-  --vp-c-text-1: ${neutral.darkText1};
-  --vp-c-text-2: ${neutral.darkText2};
-  --vp-c-text-3: ${neutral.darkText3};
 }
 `
 );

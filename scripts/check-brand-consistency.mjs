@@ -16,9 +16,9 @@ function hash(file) {
 }
 
 const logoGroups = [
-  ["design/assets/logo.svg", "frontend/web/public/logo.svg", "frontend/docs/src/public/logo.svg", "frontend/web/src/assets/fa_imgs/logo.svg", "backend/app/modules/system/auth/assets/logo.svg"],
+  ["design/assets/logo.svg", "frontend/web/public/logo.svg", "frontend/web/src/assets/fa_imgs/logo.svg", "backend/app/modules/system/auth/assets/logo.svg"],
   ["design/assets/logo.png", "frontend/web/public/logo.png", "frontend/app/src/static/logo.png"],
-  ["design/assets/favicon.ico", "frontend/web/public/favicon.ico", "frontend/docs/src/public/favicon.ico", "frontend/app/src/static/favicon.ico"],
+  ["design/assets/favicon.ico", "frontend/web/public/favicon.ico", "frontend/app/src/static/favicon.ico"],
 ];
 
 for (const group of logoGroups) {
@@ -30,7 +30,7 @@ for (const group of logoGroups) {
 }
 
 const legacyColors = ["#6366f1", "#8b5cf6", "#ec4899", "#a78bfa", "#5b6cf7", "#06b6d4", "#c4b5fd", "#f9a8d4"];
-const searchRoots = ["frontend/docs/.vitepress", "frontend/app/src"];
+const searchRoots = ["frontend/app/src"];
 let text = "";
 try {
   text = execFileSync(

@@ -14,8 +14,6 @@ const targets = [
   ["logo.png", "frontend/web/public/logo.png"],
   ["favicon.ico", "frontend/web/public/favicon.ico"],
   ["logo.svg", "frontend/web/src/assets/fa_imgs/logo.svg"],
-  ["logo.svg", "frontend/docs/src/public/logo.svg"],
-  ["favicon.ico", "frontend/docs/src/public/favicon.ico"],
   ["logo.png", "frontend/app/src/static/logo.png"],
   ["favicon.ico", "frontend/app/src/static/favicon.ico"],
   ["logo.svg", "backend/app/modules/system/auth/assets/logo.svg"],

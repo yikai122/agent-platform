@@ -65,3 +65,23 @@
 - **Scope:** `backend/app/plugin/module_verify/`、`frontend/web/src/api/module_verify/`、`frontend/web/src/views/module_verify/`、`backend/app/alembic/versions/`
 - **Reconstruction:** 上游升级时保留上述目录与迁移；若发现核心文件被改动，按 `AGENTS.md` §4 处理。
 - **Retire when:** 不适用（项目主体）。
+
+## ui-spec-aligned-to-implementation
+
+- **Status:** active
+- **Intent:** 让前端工程契约与本仓库实现、UI 验收入口保持一致。
+- **Why:** 上游 `UI-ENGINEERING-SPEC.md` §2.3 写字典左栏 380，实际 `dict` 页为 300；`TESTING.md` 与 `design/07-frontend.md` 曾把 UI 验收指向视觉文档 `DESIGN-SPEC.md`；`docs/README.md` 承诺的 `ux/` 迁移未落地。
+- **Behavior:** 字典左栏口径改为 300；UI 验收统一指向 `UI-ENGINEERING-SPEC.md`（视觉气质以 `DESIGN-SPEC.md` 为准）；文档索引去掉 `ux/` 迁移标注。
+- **Scope:** `docs/UI-ENGINEERING-SPEC.md`、`docs/engineering/TESTING.md`、`docs/design/07-frontend.md`、`docs/README.md`
+- **Reconstruction:** 上游升级时保留这几处修正，不要用上游原文覆盖；若上游已同步修正可删除本条。
+- **Retire when:** 上游文档与本仓库实现一致且 UI 验收引用正确。
+
+## web-verify-command-naming
+
+- **Status:** active
+- **Intent:** 统一项目自有的前端验收命令口径。
+- **Why:** 上游 `SKILL.md` 用 `pnpm ts:check` / `pnpm build`，项目 `AGENTS.md` §7 用 `pnpm type-check` / `pnpm test` / `pnpm build:prod`，口径分散易误判。
+- **Behavior:** 项目自有文档统一写 `pnpm type-check`、`pnpm test`、`pnpm build:prod`；`SKILL.md` 保持上游原文不改（上述脚本在 `package.json` 中均存在）；`UI-ENGINEERING-SPEC.md` §10 的 `pnpm build` 保留，该脚本自带 `vue-tsc --noEmit`。
+- **Scope:** `docs/engineering/TESTING.md`（口径来源 `AGENTS.md` §7）
+- **Reconstruction:** 新增验收命令以 `AGENTS.md` §7 为准；不要修改 `SKILL.md` 中的上游命令。
+- **Retire when:** 上游 `SKILL.md` 与项目验收命令一致。

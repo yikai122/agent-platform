@@ -198,7 +198,7 @@ Host
 - 迁移走 Alembic，必须提供 downgrade；
 - 镜像按 tag 回滚；配置走环境变量/密钥管理；
 - 健康检查：容器级 + `/api/v1/monitor/health/check`；
-- CI 流水线：ruff/pytest → 前端 `ts:check/lint/build` → PostgreSQL 16 + pgvector 集成测试 → 镜像扫描/SBOM；流水线配置随部署产物在功能开发完成后落地；
+- CI 流水线：ruff/pytest → 前端 `type-check/test/build:prod` → PostgreSQL 16 + pgvector 集成测试 → 镜像扫描/SBOM；流水线配置随部署产物在功能开发完成后落地；
 - 支持一条命令本地/私有化启动；不要求客户现场部署；
 - 不做多活/容灾；备份恢复作为运维基础能力；
 - Docker/Compose 配置在功能开发完成后统一落地，开发期不修改。

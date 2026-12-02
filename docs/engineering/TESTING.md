@@ -373,11 +373,11 @@ uv run ruff check .
 | 演示 RAG 可见 | FR-UX-13 | 1 次点击进入文档问答并展示 doc/chunk/页码引用；生产关闭 |
 | 演示 MCP 可见 | FR-UX-13 | 1 次点击查看 3 个只读工具；无越权工具 |
 | 演示不造假 | FR-UX-13 | P2 入口不暴露；空态写“本期未实现”；样例数据可回指真实运行 |
-| 前端工程规范 | §3 | `pnpm ts:check/lint/build` 通过；i18n 中英词条齐全；`defineOptions.name` 与菜单 `route_name` 一致 |
+| 前端工程规范 | §3 | `pnpm type-check`、`pnpm test`、`pnpm build:prod` 通过；i18n 中英词条齐全；`defineOptions.name` 与菜单 `route_name` 一致 |
 | SSE 生命周期 | FR-UX-02 | `onDeactivated` 断开 SSE，`onActivated` 按需恢复；切页无重复连接 |
 | SSE 续传 | FR-BIZ-09 | `event_id` 单调；`Last-Event-ID` 补发；超窗 `RESUME_EXPIRED` 全量刷新 |
 | 事件去重 | FR-BIZ-14 | 重复事件不重复渲染；同 row 按 `step_no` 有序 |
-| UI 规范 | FR-UX-01/02/03/07/10 | 符合 `docs/DESIGN-SPEC.md`；空态/加载态/可访问性达标 |
+| UI 规范 | FR-UX-01/02/03/07/10 | 符合 `docs/UI-ENGINEERING-SPEC.md`（视觉气质以 `docs/DESIGN-SPEC.md` 为准）；空态/加载态/可访问性达标 |
 
 ---
 

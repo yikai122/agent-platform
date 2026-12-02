@@ -45,7 +45,7 @@
 | 表 | 关键字段 |
 |---|---|
 | `verify_job` | id, uuid, name, status, total_rows, data_source, data_date, data_version, dataset_version, rule_version, agent_version, prompt_version, prompt_hash, model_version, tool_versions(JSON), index_version, embedding_version, trace_schema_version, config_snapshot(JSON), run_mode, replay_of, retry_of, cancel_requested, model_calls, tool_calls, embedding_calls, prompt_tokens, completion_tokens, total_tokens, estimated_cost, elapsed_ms, created_id, created_time, finished_at |
-| `verify_row` | id, job_id, row_no, raw_name, raw_country, verdict, reason_code, status(PENDING/RUNNING/RETRY_WAIT/COMPLETED/FAILED_FINAL/SKIPPED), lei, matched_name, matched_jurisdiction, score, candidate_source, rule_version, data_source, data_version, index_version, dataset_version, trace_id, attempt_no, max_attempts, retry_reason, evidence(JSON), review_status, decided_at |
+| `verify_row` | id, job_id, row_no, raw_name, raw_country, verdict, reason_code, status(PENDING/RUNNING/RETRY_WAIT/COMPLETED/FAILED_FINAL/SKIPPED), lei, matched_name, matched_jurisdiction, score, candidate_source, rule_version, data_source, data_version, index_version, dataset_version, trace_id, attempt_no, max_attempts, retry_reason, next_retry_at, evidence(JSON), review_status, decided_at |
 | `verify_trace` | id, trace_id, job_id, row_id, attempt_no, step_no, iteration, phase(rule/plan/act/observe/decision), decided_by(rule/model/tool), tool, tool_version, input(JSON), output(JSON), observation_digest(JSON), decision(JSON), verdict_attempt(bool), prompt_tokens, completion_tokens, total_tokens, error_code, termination_reason, elapsed_ms, created_time |
 | `verify_decision` | id, row_id, from_verdict, to_verdict, operator_id, reason, created_time（只追加） |
 | `verify_alias` | id, raw_name, alias_name, country, lei, source_decision_id, confidence, status(active/revoked), expires_at, created_id, created_time, revoked_at, revoke_reason |
@@ -125,6 +125,7 @@ erDiagram
 ```
 
 > 图中只画已建表的 4 张核心表；其余 11 张设计表见上表，待对应里程碑落地后再补关系。`verify_trace` 是 replay 唯一真源，`verify_decision` 只追加。
+> 图中 `FK` 表示逻辑引用；当前 4 张表未建物理外键约束，是否落库在 M3/M4 迁移评审时决定。`verify_row.next_retry_at` 为 M4 行级重试的计划字段，M2 最小字段集尚未落库。
 
 设计预留表（本期不建或建表但明确未使用）：`verify_review`、`verify_shadow_run`。
 

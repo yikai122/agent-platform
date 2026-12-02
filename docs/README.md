@@ -1,7 +1,7 @@
 # 文档索引
 
 > 唯一文档入口。结构参考成熟项目的「单一索引 + 小型架构页 + 主题化设计文档」。
-> 批次 1 已归位旧文档；批次 2 已把 HLD / LLD 拆为 `design/00-07` 与 `decisions/`；批次 3 合并前端规范。
+> 批次 1 已归位旧文档；批次 2 已把 HLD / LLD 拆为 `design/00-07` 与 `decisions/`。前端规范保留在根级两份文档，不再拆分迁移。
 
 ## 1. 入口
 
@@ -43,8 +43,8 @@
 
 | 文档 | 用途 | 状态 |
 |---|---|---|
-| [UI-ENGINEERING-SPEC.md](./UI-ENGINEERING-SPEC.md) | 前端工程契约 | 过渡，批次 3 归入 `ux/` |
-| [DESIGN-SPEC.md](./DESIGN-SPEC.md) | 品牌与视觉 | 过渡，批次 3 拆为 `ux/BRAND.md` |
+| [UI-ENGINEERING-SPEC.md](./UI-ENGINEERING-SPEC.md) | 前端工程契约（UI 验收依据） | 当前 |
+| [DESIGN-SPEC.md](./DESIGN-SPEC.md) | 品牌与视觉 | 当前 |
 
 ## 6. 唯一真源
 

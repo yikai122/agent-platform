@@ -37,7 +37,7 @@
 
 - `code` 是业务码，成功默认取 `RET.OK.code=0`；`status_code` 才是 HTTP 状态码。
 - 前端 `ResultEnum.SUCCESS=0`，与后端默认成功码一致。
-- `msg` 可由控制器覆盖（如探针返回 `pong`），默认值为 `RET.OK.msg="成功"`。
+- `msg` 可由控制器覆盖（如探针返回 `探针正常`），默认值为 `RET.OK.msg="成功"`。
 - `RET.SUCCESS=(200, "操作成功")` 仅用于需要显式 200 业务码的场景，默认成功响应使用 `RET.OK`。
 
 所有接口声明 `response_model=ResponseSchema[T]`，返回 `SuccessResponse(data=..., msg=...)`；控制器使用 `APIRouter(route_class=OperationLogRoute, tags=[...])` 记录操作日志。

@@ -1,7 +1,7 @@
 # 07 前端架构与页面
 
 > 来源：HLD §4.4；LLD §16、§17。
-> 上位：[architecture.md](../architecture.md)｜相关：[UI-ENGINEERING-SPEC.md](../UI-ENGINEERING-SPEC.md)（批次 3 迁移到 ux/）｜索引：[README.md](./README.md)
+> 上位：[architecture.md](../architecture.md)｜相关：[UI-ENGINEERING-SPEC.md](../UI-ENGINEERING-SPEC.md)｜索引：[README.md](./README.md)
 
 ---
 
@@ -65,7 +65,7 @@
 - SSE：复用 `utils/sse` 与底座连接管理；
 - i18n：文案统一 `$t('key')`，词条同时写入 `locales/langs/zh.json` 与 `en.json`；
 - 页面缓存：`defineOptions({ name })` 必须与菜单 `route_name` 一致；含 SSE 的页面实现 `onActivated/onDeactivated`，停用时断开连接；
-- UI：遵循 `docs/DESIGN-SPEC.md`（布局、表格、空态、弹窗、颜色语义、可访问性）。
+- UI：遵循 `docs/UI-ENGINEERING-SPEC.md`（布局、表格、空态、弹窗、可访问性）；视觉气质与品牌色以 `docs/DESIGN-SPEC.md` 为准。
 
 前端统一使用 `v-hasPerm` 控制按钮显隐；错误态至少覆盖 403/404/429/超时/降级/SSE 断流。
 

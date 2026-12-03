@@ -135,7 +135,7 @@ erDiagram
 - 公共审计列以脚手架为准：`ModelMixin` 提供 `created_time / updated_time / deleted_time`；`UserMixin` 提供 `created_id / updated_id / deleted_id` 及对应关系属性；`created_by / updated_by / deleted_by` 不是数据库列名；
 - 表结构设计参考 Agno 的 `traces/spans/evals/knowledge` 拆分，但不使用 `agno_*` 表；verify 表自持，运行时不依赖 Agno（[ADR-25](../decisions/README.md)）；
 - 软删除 `is_deleted`；审计只追加；
-- `verify_trace` 是 replay 唯一真源；
+- `verify_trace` 是 replay 唯一真源；唯一键为 `(job_id, row_id, attempt_no, step_no)`；外部调用先写意图再补结果，`output.usage_status=unknown` 表示调用结果或用量待对账；
 - `verify_embedding` 的 `index_version` 必须与作业快照一致；
 - `verify_dataset` 是数据真实性证据；作业/行/导出的 `data_version/dataset_version` 必须能回指到它；
 - `verify_eval_report` 必须绑定数据集、规则、模型、prompt、tool、索引版本；

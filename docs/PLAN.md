@@ -3,11 +3,12 @@
 | 项 | 内容 |
 |---|---|
 | 文档编号 | AGP-PLAN-001 |
-| 版本 | v6.4 |
+| 版本 | v6.5 |
 | 状态 | 当前进度与里程碑 |
 | 日期 | 2026-12-02 |
 | 关联 | [requirements](./requirements.md)、[architecture](./architecture.md)、[design](./design/README.md)、[decisions](./decisions/README.md)、[TESTING](./engineering/TESTING.md) |
 
+> v6.5：对齐验收命令，澄清 M5/M7 接口数量与崩溃恢复契约；里程碑状态不变。
 > v6.4：补齐 `verify_job` 的版本/计量快照字段并应用迁移；M2 描述更新。
 > v6.3：按用户要求卸载 `.venv` 中的 LangGraph 与孤儿依赖，保留 pgvector；依赖文件保持 HEAD。
 > v6.2：按用户要求回退依赖文件改动；LangGraph/pgvector 仅保留在 `.venv`，项目依赖登记待确认。
@@ -74,7 +75,7 @@ P2 接口（6）：`POST /doc`、`GET /doc`、`POST /doc/qa`、`POST /doc/{id}/r
 - **目标**：真实数据可导入，不依赖模型与向量即可产出 `AUTO/MULTI/UNABLE`。
 - **交付**：
   - `schema.py/crud.py/service.py/config.py`；`adapters/reference_data.py`；`kernel/{normalize,match,decide,reasons}.py`；
-  - 新增 `verify_dataset`，补齐 job 版本快照字段；
+  - 新增 `verify_dataset`；job 版本与计量快照字段已在 M2 完成；
   - 4 个接口：`POST /job`、`GET /job`、`GET /job/{id}`、`GET /row`；
   - 前端作业列表页（上传、状态、筛选、分页）。
 - **验收**：100 行含脏数据跑通，坏行有原因码；三档结论与依据字段齐全；列表 1000 行 P95 ≤300ms（staging）；`ruff`、`pytest`、前端三命令通过；迁移可升降。
@@ -96,7 +97,7 @@ P2 接口（6）：`POST /doc`、`GET /doc`、`POST /doc/qa`、`POST /doc/{id}/r
 - **目标**：真实评测可复跑，badcase → 归因 → 改动登记 → 回归 → 对比报告闭环。
 - **交付**：
   - `eval/`、`iteration.py`；`verify_eval_report/verify_badcase/verify_iteration/verify_iteration_report` 4 张表；
-  - 13 个接口（meta、eval、iteration、config）；
+  - 13 个接口（meta、eval、iteration、config）；`GET /demo` 归入 M7，因此 P1 总计为 14 个接口；
   - 配置与版本、评测报告、迭代工作台 3 个页面。
 - **验收**：同集同版本固定种子复跑一致；门禁（错配 0、召回降 ≤2pp、成本/P95 升 ≤10%）；回归使用留出集；报告可导出；不编造数据。
 - **回滚**：回退文件；新表 `downgrade`；评测/迭代开关关闭。

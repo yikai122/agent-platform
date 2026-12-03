@@ -70,6 +70,8 @@ CLAUDE.md
 .codebuddy
 .agent
 .workbuddy
+# Qoder IDE 生成的仓库知识库与配置（本地，不入库）
+.qoder/
 # AgentTeams 协作运行期状态（本地，不入库）
 .agent-teams/
 

@@ -164,7 +164,7 @@ PostgreSQL 16 + pgvector（业务表 / trace / 别名 / 向量索引 / 数据清
 | 文档 RAG 旁路 | **自研** | 解析、切块、索引、引用、默认关闭 | pgvector 存储 | 04-rag-memory |
 | MCP | **自研适配** | 只读 server、鉴权、限流、审计 | 无 | `mcp_server.py` |
 | 前端页面 | 组合 | 页面、交互、SSE 生命周期、演示入口 | `FaTable`/`useTable`/`useCrudDialog` | 07-frontend |
-| 部署 | 底座 + 自研 | 迁移脚本、演示种子与入口 | Docker/Nginx/Compose、健康检查（开发期冻结） | 00-architecture；PLAN M9 |
+| 部署 | 底座 + 自研 | 迁移脚本、演示种子与入口 | Docker/Nginx/Compose、健康检查（开发期冻结） | 00-architecture；PLAN M7 |
 
 **自研文件清单**：
 
@@ -320,8 +320,8 @@ backend/app/plugin/module_verify/
 - 新增接口至少覆盖成功/参数校验/未登录或无权限三路径；
 - 用例设计覆盖等价类、边界值、输入域、正交组合、接口、UI 六类；
 - 测试数据使用 `e2e_` 前缀，测试后清理；不写真实密码/密钥；
-- 后端验证：`uv run pytest`、`uv run ruff check .`；
-- 前端验证：`pnpm ts:check`、`pnpm lint`、`pnpm test`、`pnpm build`；
+- 后端验证：`uv run pytest`、`uv run ruff check app/plugin/module_verify/`；
+- 前端验证：`pnpm type-check`、`pnpm test`、`pnpm build:prod`；门禁命令以 [PLAN §4](../PLAN.md#4-质量门禁) 为准；
 - 集成测试使用 PostgreSQL 16 + pgvector；SQLite 单测向量用例使用替身或跳过；
 - 主链路与评测使用真实模型/嵌入；mock 仅限单测；
 - 详细用例与覆盖矩阵见 [TESTING.md](../engineering/TESTING.md)。

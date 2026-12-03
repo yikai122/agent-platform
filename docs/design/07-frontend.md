@@ -14,7 +14,7 @@
 | 状态 | Pinia 按域拆分（用户/权限/字典/主题） | 只放跨页共享状态；页面态与 SSE 连接留在页面组件 |
 | 路由 | 底座菜单下发 + `route_name` | 守卫校验 token 与权限点；`v-hasPerm` 只控显隐，不替代后端鉴权 |
 | 接口 | `api/module_verify/**` | 统一信封、错误码、SSE 地址；不直连模型或数据库 |
-| 构建 | Vite + TS + Element Plus | `pnpm ts:check/lint/test/build`；i18n 中英双份；token 单一来源 |
+| 构建 | Vite + TS + Element Plus | `pnpm type-check`、`pnpm test`、`pnpm build:prod`；i18n 中英双份；token 单一来源 |
 
 约束：
 

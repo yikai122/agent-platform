@@ -14,6 +14,7 @@
 ```
 
 - 语义召回只产候选，最高 MULTI；
+- 来源标识与存储来源分开：`verify_embedding.source=gleif` 的实体 RAG 候选用 `semantic`，`source=alias` 的语义记忆候选用 `memory`；别名/语义记忆即使通过向量检索也不得标为 `semantic`；
 - 关闭时零嵌入/零查询；
 - 索引不可用回退词法；
 - 问答只读，不写 trace、不改判定；
@@ -81,7 +82,7 @@
 1. 词法召回先执行；
 2. 语义 Top-K（默认 5）+ `country/status` 过滤；
 3. RRF 融合（`k=60`）词法与向量结果，再按名称/辖区/来源规则重排；独立 rerank 模型为可选增强，默认关闭；
-4. 去重后标 `source=semantic`；
+4. 去重后按候选实际来源标注：实体 RAG 语义召回为 `source=semantic`，别名/语义记忆为 `source=memory`，不得由融合或去重步骤覆盖；
 5. 合并进 BLOCK，按 [02-job-lifecycle.md §7](./02-job-lifecycle.md) 最高 MULTI。
 6. L3 跨语言：依赖多语言 embedding（见 §4.1），默认不做机器翻译；L3 评测不达标时按 `recall` 归因，查询改写/翻译作为改动登记，不进入默认路径。
 

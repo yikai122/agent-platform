@@ -5,12 +5,13 @@
 | 项 | 内容 |
 |---|---|
 | 文档编号 | AGP-TEST-001 |
-| 版本 | v4.4 |
+| 版本 | v4.5 |
 | 状态 | 评审稿 |
 | 日期 | 2026-12-02 |
 | 上游 | [requirements.md](../requirements.md)、[architecture.md](../architecture.md)、[design/README.md](../design/README.md) |
 | 参考 | [PLAN.md](../PLAN.md)、仓库根 `SKILL.md` §11 |
 
+> v4.5：补执行器崩溃恢复与 trace 逐步持久化用例，验收命令对齐 PLAN。
 > v4.4：补行状态机、失败分类、幂等、SSE 续传、遥测、迁移与评测协议用例，新增 AC-31。
 > v4.3：补行级重试与作业级 retry_of 用例、重试可见性与 AC-30。
 > v4.2：版本对齐 architecture/design；工程规范检查清单在本节唯一维护；无验收口径变更。
@@ -35,15 +36,15 @@
 
 ```powershell
 cd backend
-uv sync
 uv run pytest -q
 uv run pytest --cov=app --cov-report=term-missing
-uv run ruff check .
+uv run ruff check app/plugin/module_verify/
 ```
 
+- 环境安装与依赖同步由维护者按需执行，不作为自动验收步骤；验收不运行会改写锁文件的 `uv sync`；
 - 迁移：`uv run main.py revision -m "说明"` → `uv run main.py upgrade --env=dev`；降级用 `uv run alembic downgrade -1` 验证；
 - 集成测试使用 PostgreSQL 16 + pgvector；单元测试默认 SQLite，向量相关用例需使用替身列或显式跳过；
-- 前端（`frontend/web`）：`pnpm test`、`pnpm ts:check`、`pnpm lint`、`pnpm build`；
+- 前端（`frontend/web`）门禁以 [PLAN §4](../PLAN.md#4-质量门禁) 为准：`pnpm type-check`、`pnpm test`、`pnpm build:prod`；`pnpm lint` 含 `--fix/--write`，仅作按需格式化，不作为纯验收命令；
 - 评测：`uv run python -m app.plugin.module_verify.eval.run_eval`（路径以实现为准）；
 - 测试数据统一 `e2e_` 前缀，用例结束自行清理；测试库单独创建，不写生产库；
 - 主链路/评测使用真实模型与真实数据；mock 仅限单测；
@@ -69,7 +70,7 @@ uv run ruff check .
 | 测试设计 | 等价类、边界值、输入域、正交组合、接口、UI 六类 | `SKILL.md` §11.1 |
 | 测试数据 | `e2e_` 前缀；测试后清理；不写真实密码/密钥 | `SKILL.md` §11.3 |
 | 时间/Excel | UTC 入库；接口/页面按 `settings.TIMEZONE`；Excel 导出前 aware datetime 转 naive | `SKILL.md` §12 |
-| 验证命令 | `uv run pytest`、`pnpm ts:check`、`pnpm lint`、`pnpm build` | `SKILL.md` §2 |
+| 验证命令 | 以 `PLAN.md` §4 为准：`uv run pytest`、`uv run ruff check app/plugin/module_verify/`、`pnpm type-check`、`pnpm test`、`pnpm build:prod` | `PLAN.md` §4 |
 | 部署产物 | 源码修复后必须重建 dist 并同步；开发期不改 Docker 配置 | `SKILL.md` §9 + `AGENTS.md` |
 
 > **门禁取舍**：当前只保留一条自动门禁——内核纯度（`tests/test_module_verify_arch.py`）。完整分层检查需要引入 `import-linter`，等 `agent/` 模块超过 10 个文件后再评估；抽象只在已有第二实现处引入（如 `ReferenceDataAdapter`），不为单插件维护额外架构治理成本。
@@ -160,9 +161,11 @@ uv run ruff check .
 | 不可重试失败 | FR-BIZ-12 | `NO_CANDIDATE/LOW_CONFIDENCE/INPUT_NAME_MISSING` 仅 1 次，不重试 |
 | 重试耗尽 | FR-BIZ-12 | 达到 `max_attempts` 后 `UNABLE` + 最后原因码；不再发起调用 |
 | 重试预算 | FR-BIZ-12 | 重试不重置 20s/4000 token；预算不足不重试 |
-| 作业级恢复 | FR-BIZ-13 | 基础设施失败且 0 已完成行 → 新 job `retry_of`；最多 2 次；旧 trace 保留 |
+| 作业级恢复 | FR-BIZ-13 | 作业无法继续的基础设施失败且 0 已完成行 → 新 job `retry_of`；最多 2 次；旧 trace 保留；进程重启不触发 |
 | 有已完成行 | FR-BIZ-13 | 不自动重试；走人工重跑/续跑 |
 | 行状态机 | FR-BIZ-12/13 | `PENDING→RUNNING→RETRY_WAIT→RUNNING→COMPLETED/FAILED_FINAL`；终态只落一次 |
+| 执行器崩溃恢复 | FR-BIZ-08/13 | 重启后 RUNNING 行落 `FAILED_FINAL + UNABLE + EXECUTOR_CRASH`；终态行不重算；未知用量对待对账 |
+| Trace 逐步持久化 | FR-BIZ-10 | 外部调用前有调用意图，返回后补写结果/usage；12 步执行不丢 trace；成本按 trace 键幂等汇总 |
 | 失败分类矩阵 | FR-BIZ-12 | transient 重试；permanent/data/agent-terminal 不重试；新增原因码必须登记分类 |
 | 毒行隔离 | FR-BIZ-12 | 达到上限 `FAILED_FINAL + UNABLE`；进入隔离列表；不自动重试 |
 | 幂等-重试 | FR-BIZ-14 | 同一逻辑行多次 attempt 只落一个最终结论；成本不重复计费 |
@@ -454,6 +457,7 @@ uv run ruff check .
 | AC-29 | A/B 通过：离线同集与作业级分流结果可复跑；同一作业不混版本；样本量不足或错配 >0 不给结论 |
 | AC-30 | 重试通过：行级重试仅对可重试原因码生效，次数/退避/预算受控；业务失败不重试；作业状态机无 RETRYING；作业级恢复通过 `retry_of` 新 job，旧 trace 保留 |
 | AC-31 | 契约通过：行状态机与不变量生效；失败分类矩阵可重试性正确；幂等键/SSE 去重/导出幂等；遥测与迁移回填检查通过 |
+| AC-32 | 崩溃恢复通过：RUNNING 行按 `EXECUTOR_CRASH` 隔离；终态行不重算；trace 逐步持久化；未知用量不得按零成本处理 |
 
 ---
 

@@ -5,12 +5,13 @@
 | 项 | 内容 |
 |---|---|
 | 文档编号 | AGP-SRS-001 |
-| 版本 | v4.5 |
+| 版本 | v4.6 |
 | 状态 | 评审稿 |
 | 日期 | 2026-12-02 |
 | 适用系统版本 | 3.4.1 底座 + `module_verify` 插件 |
 | 关联文档 | [architecture](./architecture.md)、[design](./design/README.md)、[decisions](./decisions/README.md)、[TESTING](./engineering/TESTING.md)、[PLAN](./PLAN.md) |
 
+> v4.6：补执行器崩溃原因码与 RUNNING 行恢复协议，明确 trace 逐步持久化。
 > v4.5：replay 排除字段名对齐脚手架（`created_time/updated_time`）。
 > v4.4：补行执行状态机、失败分类与可重试矩阵、幂等与去重（FR-BIZ-14）。
 > v4.3：新增 FR-BIZ-12 行级重试、FR-BIZ-13 作业级恢复；作业状态机不新增 RETRYING。
@@ -206,6 +207,7 @@
 | `TOOL_ERROR` | 工具返回错误且重试后仍失败 |
 | `JOB_TIMEOUT` | 作业级超时，剩余行降级 |
 | `TRACE_WRITE_FAILED` | trace 落库失败，该行不可 replay |
+| `EXECUTOR_CRASH` | 执行器崩溃时行仍在 RUNNING，当前调用或用量状态可能不完整 |
 | `TRACE_MISSING` | replay 时缺少 trace |
 | `REPLAY_MISMATCH` | replay 结果与 trace 不一致 |
 | `DATA_SOURCE_UNAVAILABLE` | 参考数据源不可用且无可用快照 |
@@ -221,7 +223,7 @@
 | transient | `MODEL_UNAVAILABLE`、`TOOL_TIMEOUT`、`TOOL_ERROR`（`AGENT_TIMEOUT` 可选） | 是 | 2 | `UNABLE` |
 | permanent-business | `INPUT_NAME_MISSING`、`NO_CANDIDATE`、`LOW_CONFIDENCE`、`CANDIDATE_OVERFLOW`、`COUNTRY_MISMATCH` | 否 | 1 | 原判定或 `UNABLE` |
 | data | `DATA_SOURCE_UNAVAILABLE`、`DATA_VERSION_MISSING`、`DATA_QUALITY_CONFLICT` | 否 | 1 | `UNABLE` |
-| agent-terminal | `AGENT_STEP_LIMIT_REACHED`、`AGENT_LOOP_DETECTED`、`AGENT_OUTPUT_INVALID`、`AGENT_BUDGET_EXHAUSTED`、`EXPAND_LIMIT_REACHED`、`JOB_TIMEOUT` | 否 | 1 | 原判定或 `UNABLE` |
+| agent-terminal | `AGENT_STEP_LIMIT_REACHED`、`AGENT_LOOP_DETECTED`、`AGENT_OUTPUT_INVALID`、`AGENT_BUDGET_EXHAUSTED`、`EXPAND_LIMIT_REACHED`、`JOB_TIMEOUT`、`EXECUTOR_CRASH` | 否 | 1 | 原判定或 `UNABLE` |
 | trace/replay | `TRACE_WRITE_FAILED`（trace 写入自身重试 1 次，行不重试）、`TRACE_MISSING`、`REPLAY_MISMATCH` | 否 | 1 | `UNABLE` 或 409 |
 
 规则：
@@ -259,7 +261,9 @@
 - `COMPLETED / FAILED_FINAL` 必须有 verdict；`SKIPPED` 不伪造 verdict；
 - `attempt_no` 从 1 递增，不跳号；
 - 非终态不得对外展示 verdict；
-- `FAILED_FINAL` 行进入隔离列表，只能人工改判或新作业处理。
+- `FAILED_FINAL` 行进入隔离列表，只能人工改判或新作业处理；
+- 执行器崩溃后，仍在 `RUNNING` 的行按 `EXECUTOR_CRASH` 落为 `FAILED_FINAL + UNABLE`，不自动重试；已完成的模型/工具调用若未能持久化用量，必须标记为待对账，不得按零成本处理；
+- 执行器进程重启继续原 job，不重复创建 job；作业级自动恢复仅用于作业已无法继续的基础设施失败，两者不得叠加触发。
 
 **复核状态**（设计预留）：`PENDING → CLAIMED → DONE`；`PENDING/CLAIMED → EXPIRED`。本期只保留改判/回滚，不实现复核队列。
 
@@ -309,7 +313,7 @@
 | FR-BIZ-10 | 单行 Trace 与 Replay | trace 至少含 `attempt_no/step_no/phase/tool/tool_version/tokens/termination_reason`；replay 零模型/零工具/零嵌入/零记忆检索 |
 | FR-BIZ-11 | 成本与延迟计量 | 成本 = 输入 token × 输入单价 + 输出 token × 输出单价 + 工具/嵌入调用成本；与供应商账单/用量误差 ≤5%；报告用真实数据 |
 | FR-BIZ-12 | 行级重试 | 单行最多 2 次尝试（含首次，可配）；仅 `MODEL_UNAVAILABLE/TOOL_TIMEOUT/TOOL_ERROR`（`AGENT_TIMEOUT` 可选）重试；业务失败不重试；退避 1s 起、倍数 2、带抖动；重试不重置单行 20s/4000 token 总预算；每次尝试写 `attempt_no`，耗尽后 `UNABLE` + 最后一次原因码 |
-| FR-BIZ-13 | 作业级恢复 | 不新增 `RETRYING`；仅基础设施失败且无已完成行时自动创建新 job（`retry_of`，`run_mode=retry`），最多 2 次；有已完成行走人工重跑/续跑；旧 job 与 trace 保留 |
+| FR-BIZ-13 | 作业级恢复 | 不新增 `RETRYING`；仅作业已无法继续的基础设施失败且无已完成行时自动创建新 job（`retry_of`，`run_mode=retry`），最多 2 次；有已完成行走人工重跑/续跑；执行器进程重启继续原 job，不触发自动新建；旧 job 与 trace 保留 |
 | FR-BIZ-14 | 幂等与去重 | 逻辑键 `job_id+row_id+run_mode`；尝试键追加 `attempt_no`；trace 键追加 `step_no`；外部工具只读；SSE 可重复投递但客户端按事件键去重；成本按 attempt 汇总、不重复计费；导出按 job 幂等 |
 
 ---

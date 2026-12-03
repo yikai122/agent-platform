@@ -160,11 +160,19 @@ Observation：
 ### 2.9 图执行与状态边界（LangGraph）
 
 - **使用范围**：单行一次图执行，节点固定为 `BLOCK/DECIDE/PLAN/EXPAND/EMIT`；条件边只处理终止与重入，不跨行、不跨作业共享图状态。
-- **不用 checkpointer**：状态真源是 `verify_trace`，行结束即释放；不引入第二套图快照，避免 trace 与内存状态双写不一致。
+- **不用 checkpointer**：`verify_trace` 是持久状态真源，环内状态只是执行加速结构；不引入第二套图快照，避免 trace 与内存状态双写不一致。
 - **不用 interrupt/HITL**：本期人工介入只在行级改判/回滚，不阻断图执行；复核队列为设计预留，接入时再评估 interrupt。
 - **不用 subgraph/多图**：工具调用是节点内 action，不为单个工具建子图；多 Agent 协作不在本期。
-- **失败恢复**：行级事务 + 幂等键（`row_id + run_mode`）；进程重启按已完成行跳过，不依赖图快照恢复。
+- **失败恢复**：行级事务 + 幂等键（`job_id + row_id + run_mode`）；进程重启按 §2.10 恢复，不依赖图快照。
 - **升级边界**：若后续做多轮或人工中断，再引入 checkpointer/interrupt，并同步 trace schema 与评测；不得静默改变 replay 语义。
+
+### 2.10 执行器崩溃恢复
+
+- `COMPLETED / FAILED_FINAL / SKIPPED` 行保持终态，不重复执行；`PENDING` 行按原作业队列继续取行，`RETRY_WAIT` 行在退避到期后继续。
+- 进程重启时仍为 `RUNNING` 的行，当前 attempt 不再自动续跑：写入最后原因码 `EXECUTOR_CRASH`，落为 `FAILED_FINAL + UNABLE`，进入隔离列表；只能人工改判或通过新作业处理。
+- 外部调用前先持久化 trace 调用意图（`input` 有值、`output` 为空）；调用返回后在同一 trace 步骤上补写结果与 usage。重启发现被标记为调用意图的 trace 步骤仍为 `output` 为空，即视为调用结果未知，补写 `output.usage_status=unknown` 与 `EXECUTOR_CRASH`，不得静默重放该调用。
+- 已持久化的 token/成本按 trace 唯一键幂等汇总；未能持久化的用量标记为“待对账”，不得按 0 计费，也不得伪造精确成本。对账完成后回写作业与报告。
+- 进程重启不自动创建重试作业，无论是否已有已完成行；其他作业级基础设施失败仍按 FR-BIZ-13 处理，旧 job 与 trace 保留。
 
 ---
 
@@ -228,11 +236,11 @@ MCP 服务端复用同一 Tool Gateway 与工具契约，不复制业务逻辑�
 
 ## 5. Trace 与 Replay
 
-Trace 必填字段见 [01-domain-model.md §2](./01-domain-model.md)。写入策略：每行 buffer（≤6 步），进入 EMIT 前一次性写入；失败重试 1 次，仍失败 → `UNABLE + TRACE_WRITE_FAILED`。
+Trace 必填字段见 [01-domain-model.md §2](./01-domain-model.md)。写入策略：每个步骤在外部调用前持久化调用意图，调用返回后立即补写结果、usage 与耗时；进入 EMIT 后写入最终 decision。trace 写入失败重试 1 次，仍失败 → `UNABLE + TRACE_WRITE_FAILED`。不使用仅在行结束时一次性落盘的 buffer，以支持最多 12 步执行与崩溃恢复。
 
 重试与 trace：
 
-- trace 唯一键：`(row_id, attempt_no, step_no)`；行结果记录最终的 `attempt_no/max_attempts/retry_reason`；
+- trace 唯一键：`(job_id, row_id, attempt_no, step_no)`；行结果记录最终的 `attempt_no/max_attempts/retry_reason`；
 - 每次尝试独立写 trace，重试历史保留，不覆盖前一次；
 - 成本/token 按 attempt 汇总到作业；行级只记最终 attempt 的结论；
 - replay 默认取该行最大 `attempt_no` 的 trace 重放；历史 attempt 不作为 replay 输入。
@@ -240,7 +248,7 @@ Trace 必填字段见 [01-domain-model.md §2](./01-domain-model.md)。写入策
 Replay：
 
 1. 校验版本快照（agent/prompt/model/tool/rule/index/embedding/data/dataset/trace_schema）；不一致 → 409 `REPLAY_MISMATCH`；
-2. 按 `row_id, 最大 attempt_no, step_no` 读 trace；缺 trace → `UNABLE + TRACE_MISSING`；
+2. 按 `job_id, row_id, 最大 attempt_no, step_no` 读 trace；缺 trace → `UNABLE + TRACE_MISSING`；调用结果未知的 attempt 不得作为成功 replay 输入；
 3. 用 trace 的 output/observation_digest 重建状态，不调模型/工具/嵌入/记忆；
 4. 用同一规则重算，与 trace decision 字段级比对；
 5. 不一致 → `UNABLE + REPLAY_MISMATCH`；

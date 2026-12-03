@@ -41,9 +41,10 @@
 - `run` 立即返回 202 + job_id；
 - 行队列有界（并发 × 2），`asyncio.Semaphore(row_concurrency)` 控制并发；
 - 每行独立事务；单行失败不连累批次；
-- 幂等键：`row_id + run_mode`；已完成行跳过；`run_mode` 取 `fresh/replay/retry/demo_rerun`；
+- 幂等键：`job_id + row_id + run_mode`；已完成行跳过；`run_mode` 取 `fresh/replay/retry/demo_rerun`；
 - 行级重试：仅 `MODEL_UNAVAILABLE/TOOL_TIMEOUT/TOOL_ERROR`（`AGENT_TIMEOUT` 可选）；`max_attempts=2` 含首次；退避 1s 起、倍数 2、带抖动；重试不重置单行 20s/4000 token 总预算；业务失败不重试；
 - 作业级恢复：基础设施失败且无已完成行 → 新 job（`retry_of`、`run_mode=retry`），最多 2 次；有已完成行不自动重试；旧 job/trace 保留；
+- 执行器进程重启继续原 job，按 [03-agent-runtime.md §2.10](./03-agent-runtime.md#210-执行器崩溃恢复) 处理 RUNNING 行，不额外创建重试 job；
 
 ### 3.1 幂等与去重
 
@@ -51,8 +52,8 @@
 |---|---|---|
 | 逻辑行 | `job_id + row_id + run_mode` | 同一逻辑行只落一个最终结论 |
 | 尝试 | `逻辑行 + attempt_no` | 每次重试独立 trace，不覆盖 |
-| trace | `row_id + attempt_no + step_no` | replay 只取最大 attempt |
-| SSE | `job_id + row_id + attempt_no + event_type` | 允许重复投递，客户端去重 |
+| trace | `job_id + row_id + attempt_no + step_no` | replay 只取最大 attempt |
+| SSE | `job_id + row_id + attempt_no + event_type + step_no` | 允许重复投递，客户端去重；无行/步骤的事件以 `event_id` 唯一标识 |
 | 导出 | `job_id + export_version` | 重复导出不产生重复行 |
 
 外部工具只读、无副作用；成本按 attempt 汇总，逻辑行只计最终结论；MCP 只读调用不参与判定。

@@ -43,7 +43,7 @@
 
 ## 4. 运行模式
 
-`fresh`（首次运行）、`replay`（按版本复跑）、`retry`（基础设施失败重跑）、`demo_rerun`（演示重跑）。幂等键为 `row_id + run_mode`。
+`fresh`（首次运行）、`replay`（按版本复跑）、`retry`（基础设施失败重跑）、`demo_rerun`（演示重跑）。幂等键为 `job_id + row_id + run_mode`。
 
 ## 5. 质量门禁
 

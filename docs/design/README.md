@@ -1,21 +1,37 @@
-# 设计文档索引
+# 设计文档索引（v5.2 冻结范围）
 
-> 由 HLD / LLD 拆分并合并而来；每篇文档已按主题连续编号，HLD/LLD 原章节号仅保留在文首“来源”行用于溯源。
-> 上位：[architecture.md](../architecture.md)｜决策：[decisions/README.md](../decisions/README.md)
+> 上位需求：[requirements.md](../requirements.md) v5.2。本文档体系设计“最小可运行闭环 + 脚手架演示网站 + 现有链路上线”，不设计生产级 Agent 平台。
+>
+> 文件名已按 Agent 项目文档规范调整；文档编号保持稳定，避免破坏需求与测试引用。
 
-| 文档 | 主题 | 来源 |
+| 文档 | 当前主题 | 对应需求 |
 |---|---|---|
-| [00-architecture.md](./00-architecture.md) | 架构原则、上下文、选型、模块、部署、安全架构、风险、工程约定 | HLD §1-§5、§8、§11；LLD §1、§19、§20-§21 |
-| [01-domain-model.md](./01-domain-model.md) | 领域模型、数据表、迁移与回填 | HLD §7；LLD §4 |
-| [02-job-lifecycle.md](./02-job-lifecycle.md) | 作业状态机、执行器、规则内核、人机协同、SSE | HLD §4.2、§6.1、§6.6；LLD §6、§7.8、§12、§15 |
-| [03-agent-runtime.md](./03-agent-runtime.md) | Agent 环、工具、模型网关、Trace/Replay、可观测 | HLD §6.2、§9；LLD §7、§10、§11、§13 |
-| [04-rag-memory.md](./04-rag-memory.md) | 记忆与 RAG 入库、索引、检索、问答 | HLD §6.4-§6.5；LLD §8、§9 |
-| [05-eval-iteration.md](./05-eval-iteration.md) | 数据与评测、效果迭代、Shadow 预留 | HLD §6.3、§6.7、§6.9；LLD §14 |
-| [06-api-contract.md](./06-api-contract.md) | 统一契约、认证、接口清单、配置、MCP | HLD §6.8；LLD §2、§3、§5、§18 |
-| [07-frontend.md](./07-frontend.md) | 前端架构、页面、组件、演示种子 | HLD §4.4；LLD §16、§17 |
+| [00-architecture.md](./00-architecture.md) | 最小闭环架构、脚手架集成、模块边界、数据流、运行形态、安全与可复现 | 项目定位、冻结范围、非功能需求 |
+| [01-domain-and-artifacts.md](./01-domain-and-artifacts.md) | 逻辑实体、文件产物、标识、版本与生命周期 | 数据与真值、依据字段、Trace |
+| [02-execution-flow.md](./02-execution-flow.md) | 批次执行流程、基线、规则判定、失败降级 | 确定性基线、业务定义、执行顺序 |
+| [03-agent-runtime.md](./03-agent-runtime.md) | 最小受控 Agent、工具契约、终止、Trace/Replay | 最小 Agent、Agent 能力边界 |
+| [04-scope-and-evolution.md](./04-scope-and-evolution.md) | 当前范围、Web/上线边界、非目标、未来演进触发条件 | 明确不做、范围变更管理 |
+| [05-evaluation-and-iteration.md](./05-evaluation-and-iteration.md) | 数据集、指标、对照评测、badcase 归因与回归 | 评测、效果迭代、证据真实性 |
+| [06-io-contracts.md](./06-io-contracts.md) | CLI、CSV/JSONL、Web API、结果文件、Trace 与报告契约 | 输入输出、Web、权限、可复现 |
+| [07-demo-and-repro.md](./07-demo-and-repro.md) | 演示网站、自助测试、上线验收、复跑步骤与面试证据 | 展示材料、Web、上线、完成定义 |
 
 ## 阅读顺序
 
-1. 先读 [architecture.md](../architecture.md) 建立边界与模块概念；
-2. 按任务选主题：数据 → 01，作业/判定 → 02，Agent/Trace → 03，RAG → 04，评测 → 05，接口 → 06，前端 → 07；
-3. 决策背景查 [decisions/README.md](../decisions/README.md)。
+1. 先读 [00-architecture.md](./00-architecture.md) 建立最小闭环与脚手架集成全貌；
+2. 数据与样本读 [01-domain-and-artifacts.md](./01-domain-and-artifacts.md) 和 [05-evaluation-and-iteration.md](./05-evaluation-and-iteration.md)；
+3. 基线与判定读 [02-execution-flow.md](./02-execution-flow.md)；
+4. Agent 与 Trace 读 [03-agent-runtime.md](./03-agent-runtime.md)；
+5. 运行与 Web 契约读 [06-io-contracts.md](./06-io-contracts.md)；
+6. 演示站与上线读 [07-demo-and-repro.md](./07-demo-and-repro.md)；
+7. 范围边界与未来演进读 [04-scope-and-evolution.md](./04-scope-and-evolution.md)。
+
+## 设计原则
+
+- 需求是唯一范围真源，设计不得自行扩大范围；
+- CLI 用于复跑，Web 用于面试官自助演示；
+- Web 不承载判定逻辑，所有入口进入同一后端执行链；
+- 复用 FastapiAdmin 的认证、RBAC、菜单、插件发现、响应信封和部署链路；
+- 先基线、后 Agent；Agent 无收益也是有效实验结论；
+- 最终判定权属于规则内核；
+- 所有关键结论必须落到文件、Trace、版本化报告和可回滚的部署记录；
+- 文档完成不代表工程完成，未实现能力不得伪装成当前设计的一部分。

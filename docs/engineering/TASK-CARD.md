@@ -1,7 +1,7 @@
 # AI 任务卡模板
 
 > 用法：复制下方模板到任务开头，填满 6 项后再让 AI 开工。缺项由人补齐，不得由 AI 自行假设。
-> 规则依据：[AGENTS.md](../../AGENTS.md) §2；工程规范依据：[TESTING.md §3](./TESTING.md)。
+> 规则依据：[AGENTS.md](../../AGENTS.md) §2；测试与验收依据：[TESTING.md](./TESTING.md)。
 >
 > 性质：本项目自研模板，非照搬某个项目；字段设计参考以下公开工程范式，便于外部评审：
 > - Rust RFC / Kubernetes KEP：Goals / Non-goals / Risks
@@ -57,9 +57,9 @@ margin 低于 0.10 时不再输出 AUTO，改为 MULTI 候选；同版本评测�
 不调整原因码枚举，不改评测样本与统计口径。
 
 **契约依据**
-- PLAN：M2 规则内核
-- design/02-job-lifecycle：判定与原因码
-- TESTING：§4.2 边界值、§10.2 离线评测
+- PLAN：S2 确定性基线
+- design/02-execution-flow：判定与原因码
+- TESTING：§5 确定性基线测试、§8 评测测试
 
 **允许改动**
 - backend/app/plugin/module_verify/kernel/decide.py
@@ -76,7 +76,7 @@ margin 低于 0.10 时不再输出 AUTO，改为 MULTI 候选；同版本评测�
 ```bash
 cd backend
 uv run pytest -q tests/test_module_verify_kernel.py
-uv run ruff check
+uv run ruff check app/plugin/module_verify/
 uv run python -m app.plugin.module_verify.eval.run_eval
 ```
 

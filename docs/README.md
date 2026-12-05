@@ -10,9 +10,11 @@
 | [openspec/config.yaml](../openspec/config.yaml) | 原生 schema、项目上下文与产物规则 | 当前 |
 | [openspec/specs/](../openspec/specs/) | 已同步的当前能力规格 | 初始为空，待相关能力实现并验证后同步 |
 | [openspec/changes/](../openspec/changes/) | 活动变更与原生归档 | 当前活动变更见下 |
-| [establish-verify-specifications](../openspec/changes/establish-verify-specifications/proposal.md) | 本次需求迁移与工程文档重建 | 规划完成，文档实施中 |
+| [establish-verify-specifications](../openspec/changes/establish-verify-specifications/proposal.md) | 需求规格整理与工程文档修订 | 原文档迁移完成；当前修订见 [tasks](../openspec/changes/establish-verify-specifications/tasks.md)，业务实施计划仍须 Review，未归档 |
 
 原生流程不要求独立需求文档。`proposal.md` 记录目标、范围与影响；`specs/<capability>/spec.md` 记录行为契约；`design.md` 记录方案；`tasks.md` 记录实施步骤。
+
+流程与产物规范严格沿用官方定义，强制约束见 [AGENTS §5](../AGENTS.md#5-红线)，具体用法见 [WORKFLOW](./engineering/WORKFLOW.md)。规格入口由 [TRACEABILITY §3](./engineering/TRACEABILITY.md#3-当前能力映射) 定位；不由文档迁移任务完成推断业务已实现或可同步。
 
 ## 2. 工程文档
 
@@ -20,7 +22,7 @@
 |---|---|---|
 | [根 README](../README.md) | 项目定位、冻结范围、阅读与交付入口 | 不复制需求正文 |
 | [PLAN](./PLAN.md) | 阶段顺序、依赖、出口与回滚点 | 不替代 change tasks |
-| [WORKFLOW](./engineering/WORKFLOW.md) | OpenSpec 原生研发流程、授权、审查与对账 | 不自建 schema 或模板 |
+| [WORKFLOW](./engineering/WORKFLOW.md) | 官方流程导航、原生用法与项目授权/验证说明 | 不重定义流程、产物、schema 或模板 |
 | [TESTING](./engineering/TESTING.md) | 唯一验收命令入口与测试覆盖方法 | 不以文档检查代替实现验收 |
 | [TRACEABILITY](./engineering/TRACEABILITY.md) | capability、Requirement、Scenario 到测试与证据的追溯 | 不使用旧需求编号作为当前主键 |
 | [RUNBOOK](./engineering/RUNBOOK.md) | 数据、实验、网站、部署、排障与回滚步骤 | 不复制行为契约 |
@@ -33,7 +35,7 @@
 |---|---|---|
 | [外部参考目录](./external/README.md) | 范围裁决与项目外部参考资料的统一索引 | 非工程规范、非需求真源、非 OpenSpec 产物；不参与审批、验收或完成判定 |
 
-外部参考资料只通过目录索引访问。其他文档需要说明取舍时，应链接本节或引用已批准的范围依据，不直接复制外部资料，也不把它当作需求或验收契约。
+外部参考资料只通过目录索引访问。其他文档需要说明取舍时，应链接本节或引用已批准的范围依据，不直接复制外部资料，也不把它当作需求或验收契约。proposal/design 记录采纳或不采纳的决定，只有经确认并写入 specs 的行为才进入验收。
 
 ## 4. 唯一真源
 

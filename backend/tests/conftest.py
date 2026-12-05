@@ -222,7 +222,7 @@ _app.router.lifespan_context = _test_lifespan
 @pytest.fixture(scope="session")
 def _api_client() -> Generator[TestClient, Any, None]:
     """Session 级共享 TestClient，所有测试复用同一个 app 实例。"""
-    with TestClient(_app) as c:
+    with TestClient(_app, base_url="https://localhost") as c:
         yield c
 
 

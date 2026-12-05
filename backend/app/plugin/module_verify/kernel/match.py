@@ -16,6 +16,8 @@ class Candidate:
     name: str
     jurisdiction: str | None = None
     source: str = "lexical"
+    status: str = "ACTIVE"
+    verified: bool = True
 
 
 @dataclass(frozen=True, slots=True)

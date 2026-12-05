@@ -1,112 +1,149 @@
-"""名单核验请求/响应模型（M3）。"""
+"""单条核验运行契约；外部输入严格校验，输出仅公开白名单字段。"""
 
 from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.core.base_schema import BaseQueryParam, BaseSchema
+from app.core.base_schema import BaseQueryParam
 from app.core.validator import DateTimeStr
+from app.plugin.module_verify.kernel.normalize import normalize_country, normalize_name, valid_lei
 
 VerdictLiteral = Literal["AUTO", "MULTI", "UNABLE"]
+RunStatus = Literal["queued", "running", "completed", "failed"]
 
 
-class VerifyJobCreateSchema(BaseModel):
-    """作业创建（内部数据层用；对外为 multipart 上传）。"""
-
-    name: str = Field(..., min_length=1, max_length=255, description="作业名称")
+class StrictSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
-class VerifyRowCreateSchema(BaseModel):
-    """行结果写入（内部数据层用）。"""
+class VerificationInput(StrictSchema):
+    model_config = ConfigDict(str_strip_whitespace=False)
 
-    job_id: int = Field(..., gt=0, description="所属作业ID")
-    row_no: int = Field(..., ge=1, description="源文件行号")
-    raw_name: str = Field(default="", max_length=255, description="原始公司名")
-    raw_country: str | None = Field(default=None, max_length=10, description="原始国家/辖区")
+    name: str = Field(min_length=1, max_length=255)
+    country: str | None = Field(default=None, max_length=64)
+    lei: str | None = Field(default=None, max_length=20)
 
+    @field_validator("name")
+    @classmethod
+    def meaningful_name(cls, value: str) -> str:
+        if not normalize_name(value):
+            raise ValueError("名称必须包含可核验字符")
+        return value
 
-class VerifyDatasetCreateSchema(BaseModel):
-    """数据清单写入（内部数据层用）。"""
+    @field_validator("country")
+    @classmethod
+    def country_code(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        code = normalize_country(value)
+        if not code:
+            raise ValueError("辖区无法识别")
+        return code
 
-    dataset_id: str = Field(..., min_length=1, max_length=64, description="数据集ID")
-    name: str = Field(..., min_length=1, max_length=255, description="数据集名称")
-    source: str = Field(..., min_length=1, max_length=32, description="数据来源")
-    version: str = Field(..., min_length=1, max_length=64, description="数据版本")
-
-
-class VerifyJobOutSchema(BaseSchema):
-    """作业列表项。"""
-
-    model_config = ConfigDict(from_attributes=True)
-
-    name: str = Field(description="作业名称")
-    status: str = Field(description="作业状态")
-    total_rows: int = Field(default=0, description="导入总行数")
-    data_source: str | None = Field(default=None, description="数据来源")
-    data_version: str | None = Field(default=None, description="数据版本")
-    dataset_version: str | None = Field(default=None, description="数据集版本")
-    index_version: str | None = Field(default=None, description="索引版本")
-    rule_version: str | None = Field(default=None, description="规则版本")
-    run_mode: str | None = Field(default=None, description="运行模式")
-    total_tokens: int = Field(default=0, description="token 总数")
-    estimated_cost: float = Field(default=0.0, description="预估成本")
-    elapsed_ms: int = Field(default=0, description="作业耗时(毫秒)")
-    created_id: int | None = Field(default=None, description="创建人ID")
-    finished_at: DateTimeStr | None = Field(default=None, description="完成时间")
+    @field_validator("lei")
+    @classmethod
+    def lei_code(cls, value: str | None) -> str | None:
+        if value is not None and not valid_lei(value):
+            raise ValueError("LEI格式或校验位错误")
+        return value
 
 
-class VerifyJobDetailOutSchema(VerifyJobOutSchema):
-    """作业详情：附带三档计数与配置快照。"""
+class RunCreateSchema(StrictSchema):
+    model_config = ConfigDict(str_strip_whitespace=False)
 
-    counts: dict[str, int] = Field(default_factory=dict, description="AUTO/MULTI/UNABLE 计数")
-    decided_rows: int = Field(default=0, description="已判定行数")
-    config_snapshot: dict[str, Any] | None = Field(default=None, description="阈值与开关快照")
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    country: str | None = Field(default=None, max_length=64)
+    lei: str | None = Field(default=None, max_length=20)
+    sample_id: str | None = Field(default=None, min_length=1, max_length=64)
 
-
-class VerifyRowOutSchema(BaseSchema):
-    """行结果与依据字段。"""
-
-    model_config = ConfigDict(from_attributes=True)
-
-    job_id: int = Field(description="所属作业ID")
-    row_no: int = Field(description="源文件行号")
-    raw_name: str = Field(description="原始公司名")
-    raw_country: str | None = Field(default=None, description="原始国家/辖区")
-    verdict: VerdictLiteral | None = Field(default=None, description="三档结论")
-    reason_code: str | None = Field(default=None, description="原因码")
-    status: str = Field(description="行执行状态")
-    lei: str | None = Field(default=None, description="匹配到的 LEI")
-    matched_name: str | None = Field(default=None, description="匹配到的名称")
-    matched_jurisdiction: str | None = Field(default=None, description="匹配到的辖区")
-    score: float | None = Field(default=None, description="最高候选相似度")
-    candidate_source: str | None = Field(default=None, description="候选来源")
-    rule_version: str | None = Field(default=None, description="规则版本")
-    data_source: str | None = Field(default=None, description="数据来源")
-    data_version: str | None = Field(default=None, description="数据版本")
-    index_version: str | None = Field(default=None, description="索引版本")
-    dataset_version: str | None = Field(default=None, description="数据集版本")
-    trace_id: str | None = Field(default=None, description="trace ID")
-    attempt_no: int = Field(default=1, description="尝试次数")
-    max_attempts: int = Field(default=2, description="最大尝试次数")
-    retry_reason: str | None = Field(default=None, description="重试原因")
-    evidence: dict[str, Any] | None = Field(default=None, description="判定依据")
-    review_status: str | None = Field(default=None, description="复核状态")
-    decided_at: DateTimeStr | None = Field(default=None, description="判定时间")
+    @model_validator(mode="after")
+    def exclusive_input(self) -> RunCreateSchema:
+        if self.sample_id is not None:
+            if self.model_fields_set & {"name", "country", "lei"}:
+                raise ValueError("预置样例和自定义输入不能混用")
+        else:
+            parsed = VerificationInput(name=self.name, country=self.country, lei=self.lei)
+            self.name, self.country, self.lei = parsed.name, parsed.country, parsed.lei
+        return self
 
 
-class VerifyJobQueryParam(BaseQueryParam):
-    """作业列表筛选。"""
+class DecisionSchema(BaseModel):
+    verdict: VerdictLiteral
+    reason_code: str
+    lei: str | None = None
+    matched_name: str | None = None
+    matched_jurisdiction: str | None = None
+    score: float | None = None
+    score_gap: float | None = None
+    candidate_source: str | None = None
 
-    name: str | None = Field(default=None, max_length=255, description="作业名称", json_schema_extra={"q": "like"})
-    status: str | None = Field(default=None, max_length=20, description="作业状态", json_schema_extra={"q": "eq"})
+
+class RunErrorSchema(BaseModel):
+    code: str
+    message: str
 
 
-class VerifyRowQueryParam(BaseQueryParam):
-    """行结果筛选；job_id 必填，避免跨作业全表扫描。"""
+class UsageSchema(BaseModel):
+    model_calls: int = 0
+    tool_calls: int = 0
+    input_tokens: int | None = 0
+    output_tokens: int | None = 0
+    total_tokens: int | None = 0
+    cost_usd: str | None = "0"
+    unknown: bool = False
+    elapsed_ms: int = 0
 
-    job_id: int = Field(..., ge=1, description="所属作业ID", json_schema_extra={"q": "eq"})
-    verdict: VerdictLiteral | None = Field(default=None, description="三档结论", json_schema_extra={"q": "eq"})
-    reason_code: str | None = Field(default=None, max_length=32, description="原因码", json_schema_extra={"q": "eq"})
-    row_no: int | None = Field(default=None, ge=1, description="源文件行号", json_schema_extra={"q": "eq"})
+
+class RunResultSchema(BaseModel):
+    baseline: DecisionSchema
+    final: DecisionSchema
+    normalized_name: str
+    candidates: list[dict[str, Any]]
+    agent_used: bool
+    termination_reason: str
+    suggestion: dict[str, Any] | None = None
+    synthetic: bool = False
+
+
+class RunOutSchema(BaseModel):
+    run_id: str
+    trace_id: str
+    status: RunStatus
+    input: VerificationInput
+    result: RunResultSchema | None = None
+    error: RunErrorSchema | None = None
+    usage: UsageSchema = Field(default_factory=UsageSchema)
+    versions: dict[str, Any] = Field(default_factory=dict)
+    review_revision: int = 0
+    current_review: dict[str, Any] | None = None
+    created_time: DateTimeStr
+    finished_at: DateTimeStr | None = None
+
+
+class RunQueryParam(BaseQueryParam):
+    status: RunStatus | None = None
+
+
+class ReviewCreateSchema(StrictSchema):
+    verdict: VerdictLiteral
+    reason: str = Field(min_length=1, max_length=255)
+    evidence_refs: list[str] = Field(min_length=1, max_length=10)
+    lei: str | None = Field(default=None, max_length=20)
+    expected_revision: int = Field(default=0, ge=0)
+
+    @field_validator("evidence_refs")
+    @classmethod
+    def nonempty_refs(cls, values: list[str]) -> list[str]:
+        if any(not value.strip() or len(value) > 255 for value in values):
+            raise ValueError("每条依据须为1至255字符")
+        return [value.strip() for value in values]
+
+    @model_validator(mode="after")
+    def explicit_identity(self) -> ReviewCreateSchema:
+        if self.lei is not None and not valid_lei(self.lei):
+            raise ValueError("LEI无效")
+        if self.verdict == "AUTO" and self.lei is None:
+            raise ValueError("人工确认AUTO必须提供LEI")
+        return self

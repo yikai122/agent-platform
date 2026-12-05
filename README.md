@@ -20,8 +20,8 @@ OpenSpec 规格 → 公开数据 → 确定性基线 → 有限 Agent 增强
 
 工程采用 OpenSpec 原生 `spec-driven` 流程：
 
-- 当前活动变更为 [establish-verify-specifications](openspec/changes/establish-verify-specifications/proposal.md)，负责需求迁移与工程文档重建；
-- `openspec/specs/` 初始为空，待相关能力实现并验证后，通过后续变更同步当前行为；
+- 当前活动变更为 [establish-verify-specifications](openspec/changes/establish-verify-specifications/proposal.md)，原文档迁移已完成，九份业务规格仍为目标；文档修订与独立审查状态见其 tasks，不能据此宣称业务完成；
+- `openspec/specs/` 初始为空；业务实施前须按官方 Review 确认 proposal/specs/design/tasks 范围一致，完成对应实现与验证后才通过原生流程同步当前行为；
 - 阶段顺序见 [PLAN](docs/PLAN.md)，证据状态见 [TRACEABILITY](docs/engineering/TRACEABILITY.md)；
 - 当前没有读取业务代码，也没有执行实现验收；以上是文档与规格建设状态，不代表功能已上线。
 
@@ -29,10 +29,10 @@ OpenSpec 规格 → 公开数据 → 确定性基线 → 有限 Agent 增强
 
 1. 阅读 [研发流程](docs/engineering/WORKFLOW.md) 和 [AI 协作边界](AGENTS.md)。
 2. 从 [文档索引](docs/README.md) 进入当前规格、活动变更与工程手册。
-3. 按 [阶段路线图](docs/PLAN.md) 选择首个可独立验收的切片。
-4. 使用 OpenSpec 原生流程生成或修订 proposal、delta specs、design、tasks，确认后再 apply。
+3. 按 [阶段路线图](docs/PLAN.md) 澄清本次需求，使用原生 Propose 生成或修订对应变更产物，不预建无关文件。
+4. 按官方 Review 审阅 proposal、specs、design、tasks 的范围、方案与验收；确认并取得所需授权后再 Apply。
 5. 实施后按 [测试验收](docs/engineering/TESTING.md) 执行检查，完成独立审查与规格对账。
-6. 同步主规格并归档，按真实证据更新 [追溯记录](docs/engineering/TRACEABILITY.md) 和 [运行手册](docs/engineering/RUNBOOK.md)。
+6. 完成后通过原生 Archive 同步相应主规格并保存变更历史，按真实证据更新 [追溯记录](docs/engineering/TRACEABILITY.md) 和 [运行手册](docs/engineering/RUNBOOK.md)。
 
 具体命令以实现后的脚本与 [TESTING](docs/engineering/TESTING.md) 为准；当前文档不承诺尚未实现的命令。
 

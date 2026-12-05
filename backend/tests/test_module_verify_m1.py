@@ -1,7 +1,7 @@
 """M1 验收：插件探针的权限链路与 SSE 复用。
 
 覆盖：
-- `/verify/ping` 未携带令牌返回 401；
+- `/verify/samples` 未携带令牌返回 401；
 - 普通用户无 `module_verify:job:query` 返回 403；
 - 超管可访问探针，证明插件自动发现与统一响应生效；
 - `SSEConnectionManager.broadcast` 可被 verify 直接复用。
@@ -24,36 +24,37 @@ def _login(client, username: str, password: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {resp.json()['data']['access_token']}"}
 
 
-def test_verify_ping_requires_authentication(test_client) -> None:
+def test_verify_samples_requires_authentication(test_client) -> None:
     """未携带令牌时返回 401，证明路由已注册且鉴权链生效。"""
-    resp = test_client.get("/verify/ping")
+    resp = test_client.get("/verify/samples")
     assert resp.status_code == 401, resp.text
     body = resp.json()
     assert body["success"] is False
     assert body["status_code"] == 401
 
 
-def test_verify_ping_rejects_user_without_permission(test_client) -> None:
+def test_verify_samples_rejects_user_without_permission(test_client) -> None:
     """普通用户没有 module_verify:job:query，直调探针应 403。"""
     headers = _login(test_client, "user", "123456")
-    resp = test_client.get("/verify/ping", headers=headers)
+    resp = test_client.get("/verify/samples", headers=headers)
     assert resp.status_code == 403, resp.text
     body = resp.json()
     assert body["success"] is False
     assert body["status_code"] == 403
 
 
-def test_verify_ping_ok_for_superuser(test_client) -> None:
+def test_verify_samples_ok_for_superuser(test_client) -> None:
     """超管可通过探针，证明 /verify 前缀已由插件自动发现挂载。"""
     headers = _login(test_client, "admin", "admin123")
-    resp = test_client.get("/verify/ping", headers=headers)
+    resp = test_client.get("/verify/samples", headers=headers)
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["code"] == RET.OK.code
-    assert body["msg"] == "探针正常"
+    assert body["msg"] == RET.OK.msg
     assert body["success"] is True
     assert body["status_code"] == 200
-    assert body["data"] == {"pong": True, "username": "admin"}
+    assert {item["sample_id"] for item in body["data"]} == {"auto", "multi", "unable", "agent", "agent-failure"}
+    assert all(item["synthetic"] for item in body["data"])
 
 
 async def test_sse_manager_broadcast_reusable() -> None:

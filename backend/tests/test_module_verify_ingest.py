@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import zipfile
 from pathlib import Path
 
@@ -14,6 +15,7 @@ import pytest
 from app.plugin.module_verify.adapters.gleif_ingest import build_index, run
 from app.plugin.module_verify.adapters.reference_data import (
     SnapshotMissingError,
+    SnapshotQualityError,
     SqliteReferenceDataAdapter,
     get_reference_adapter,
     reset_reference_adapter,
@@ -26,17 +28,16 @@ ROWS = [
     ["815600F58F7382929F40", "腾讯科技（深圳）有限公司", "CN", "ACTIVE"],
     ["254900PMALKJRL1YGQ18", "LAPSED HOLDINGS", "CN", "INACTIVE"],
     ["213800QILIUD4ROSUO03", "BRITISH WIDGETS LTD", "GB", "ACTIVE"],
-    ["213800QILIUD4ROSUO04", "", "CN", "ACTIVE"],
 ]
 
 
-def _write_zip(tmp_path: Path, header: list[str] | None = None) -> Path:
+def _write_zip(tmp_path: Path, header: list[str] | None = None, rows: list[list[str]] | None = None) -> Path:
     csv_path = tmp_path / "lei2.csv"
     with csv_path.open("w", encoding="utf-8-sig", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(header or HEADER)
         if header is None:
-            writer.writerows(ROWS)
+            writer.writerows(ROWS if rows is None else rows)
         else:
             writer.writerow(["529900T8BM49AURSDO55", "ACME CO., LTD.", "US"])
     zip_path = tmp_path / "lei2-42911.zip"
@@ -65,7 +66,9 @@ def test_build_index_filters_jurisdiction_and_status(tmp_path: Path) -> None:
     assert manifest["dataset_id"] == "gleif-lei2-20261202-0900"
     assert manifest["zip_checksum"].startswith("sha256:")
     assert (out_dir / "manifest.json").is_file()
-    assert (out_dir / "index.sqlite").is_file()
+    assert (out_dir / manifest["index_file"]).is_file()
+    assert manifest["quality_status"] == "passed"
+    assert manifest["truth_source"] == "not_labeled"
 
 
 def test_build_index_limit(tmp_path: Path) -> None:
@@ -89,8 +92,8 @@ def test_exact_hit_skips_prefix_expansion(tmp_path: Path) -> None:
         writer.writerows(
             [
                 ["529900T8BM49AURSDO55", "ACME CO., LTD.", "US", "ACTIVE"],
-                ["529900T8BM49AURSDO56", "ACME CO., LTD. HOLDINGS", "US", "ACTIVE"],
-                ["529900T8BM49AURSDO57", "ACME CO., LTD. GROUP", "US", "ACTIVE"],
+                ["5493001KJTIIGC8Y1R12", "ACME CO., LTD. HOLDINGS", "US", "ACTIVE"],
+                ["815600F58F7382929F40", "ACME CO., LTD. GROUP", "US", "ACTIVE"],
             ]
         )
     zip_path = tmp_path / "lei2-exact.zip"
@@ -152,6 +155,57 @@ def test_run_from_file(tmp_path: Path) -> None:
     assert manifest["record_count"] == len(ROWS)
     assert manifest["indexed_count"] == 2
     reset_reference_adapter()
+
+
+@pytest.mark.parametrize("invalid", [
+    ["529900T8BM49AURSDO55", "", "US", "ACTIVE"],
+    ["529900T8BM49AURSDO56", "Bad checksum", "US", "ACTIVE"],
+    ["529900T8BM49AURSDO55", "Acme", "XX", "ACTIVE"],
+    ["529900T8BM49AURSDO55", "Acme", "US", "UNKNOWN"],
+])
+def test_quality_failure_preserves_previous_snapshot(tmp_path, invalid):
+    """reference-data → 参考数据质量检查 → 必需字段或格式异常。"""
+    out = tmp_path / "snapshot"
+    source = _write_zip(tmp_path)
+    good = build_index(source, out, jurisdictions=frozenset({"US", "CN"}))
+    before = (out / "manifest.json").read_bytes()
+    source = _write_zip(tmp_path, rows=[invalid])
+    with pytest.raises(RuntimeError, match="质量失败"):
+        build_index(source, out, jurisdictions=frozenset())
+    assert (out / "manifest.json").read_bytes() == before
+    assert (out / good["index_file"]).is_file()
+    assert any(json.loads(path.read_text())["status"] == "failed" for path in out.glob("quality-*.json"))
+
+
+@pytest.mark.parametrize("other_name", ["ACME CO., LTD.", "Conflicting Entity"])
+def test_duplicate_lei_never_silently_replaced(tmp_path, other_name):
+    rows = [ROWS[0], [ROWS[0][0], other_name, "US", "ACTIVE"]]
+    with pytest.raises(RuntimeError, match="重复或冲突"):
+        build_index(_write_zip(tmp_path, rows=rows), tmp_path / "snapshot", jurisdictions=frozenset())
+    assert not (tmp_path / "snapshot" / "manifest.json").exists()
+
+
+def test_reference_integrity_and_get_entity(tmp_path):
+    out = tmp_path / "snapshot"
+    meta = build_index(_write_zip(tmp_path), out, jurisdictions=frozenset({"US"}))
+    adapter = SqliteReferenceDataAdapter(out)
+    assert adapter.get_entity(ROWS[0][0]).lei == ROWS[0][0]
+    assert adapter.get_entity("' OR 1=1 --") is None
+    adapter.close()
+    with (out / meta["index_file"]).open("ab") as handle:
+        handle.write(b"tampered")
+    with pytest.raises(SnapshotQualityError, match="校验和"):
+        SqliteReferenceDataAdapter(out)
+
+
+def test_checksum_and_partial_snapshot_are_rejected(tmp_path):
+    source = _write_zip(tmp_path)
+    out = tmp_path / "snapshot"
+    with pytest.raises(RuntimeError, match="校验和"):
+        build_index(source, out, jurisdictions=frozenset(), zip_checksum="sha256:wrong")
+    build_index(source, out, jurisdictions=frozenset(), limit=1)
+    with pytest.raises(SnapshotQualityError, match="完整质量"):
+        SqliteReferenceDataAdapter(out)
 
 
 LEI_XML = """<?xml version="1.0" encoding="UTF-8"?>

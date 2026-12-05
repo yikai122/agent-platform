@@ -46,6 +46,10 @@
 
 系统 SHALL 为每行结果至少记录一个主要原因码。最小原因码集合 SHALL 包含 `INPUT_NAME_MISSING`、`NO_CANDIDATE`、`LOW_CONFIDENCE`、`CANDIDATE_OVERFLOW`、`COUNTRY_MISMATCH`、`MODEL_UNAVAILABLE`、`AGENT_TIMEOUT`、`AGENT_STEP_LIMIT_REACHED`、`AGENT_LOOP_DETECTED`、`AGENT_OUTPUT_INVALID`、`AGENT_BUDGET_EXHAUSTED`、`TOOL_TIMEOUT`、`TOOL_ERROR`、`DATA_SOURCE_UNAVAILABLE` 和 `DATA_QUALITY_CONFLICT`；新增原因码 SHALL 记录触发条件、分类和验收方式。
 
+#### Scenario: 原因码扩展验收
+- **WHEN** 本轮新增成功、缺证据或增强终止原因
+- **THEN** 按以下触发条件记录并以对应测试验收：`AUTO_EVIDENCE_SATISFIED`（全部门槛通过）、`MULTIPLE_CANDIDATES`（多候选）、`EVIDENCE_INCOMPLETE`（缺少辖区/LEI/必要证据），均属确定性判定；`MODEL_NOT_CONFIGURED`（未配置）、`USAGE_UNAVAILABLE`（用量未知）、`AGENT_SECURITY_REJECTED`（越权请求）属增强终止；`EXECUTOR_CRASH`、`TRACE_WRITE_FAILED`、`TRACE_MISSING`、`REPLAY_MISMATCH`分别表示租约失效、Trace写入失败、回放资料缺失与差异。各码以对应正常/失败注入测试验收，不把增强失败码替换成基线结论。
+
 #### Scenario: 输入缺少公司名称
 - **WHEN** 输入行缺少公司名称
 - **THEN** 系统输出 `INPUT_NAME_MISSING`，不得伪造候选或自动放行
@@ -77,3 +81,11 @@
 #### Scenario: 尝试自动放行
 - **WHEN** 任一 AUTO 证据条件不满足
 - **THEN** 基线不得输出 `AUTO`，并记录对应的 `MULTI` 或 `UNABLE` 原因码
+
+#### Scenario: 辖区证据缺失
+- **WHEN** 名称相似但输入或候选缺少可比较的有效辖区
+- **THEN** 不假定辖区一致，输出非AUTO结论及EVIDENCE_INCOMPLETE
+
+#### Scenario: 所有门槛满足
+- **WHEN** 唯一有效候选及全部AUTO证据条件满足
+- **THEN** 输出AUTO及AUTO_EVIDENCE_SATISFIED，保留全部判定证据

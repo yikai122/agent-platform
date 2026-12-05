@@ -7,11 +7,12 @@
 from __future__ import annotations
 
 import os
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.config.path_conf import BASE_DIR, ENV_DIR
@@ -35,7 +36,7 @@ class VerifySettings(BaseSettings):
     multi_threshold: float = Field(default=0.75, ge=0.0, le=1.0)
     auto_gap: float = Field(default=0.03, ge=0.0, le=1.0)
     max_candidates: int = Field(default=50, ge=1)
-    rule_version: str = "r1"
+    rule_version: str = "r2"
 
     # ── 参考数据（GLEIF 黄金副本）──
     data_dir: str = str(DEFAULT_DATA_DIR)
@@ -49,6 +50,27 @@ class VerifySettings(BaseSettings):
     download_stall_seconds: float = Field(default=30.0, gt=0)
     download_retries: int = Field(default=3, ge=0, le=10)
     user_agent: str = "agent-platform-verify/0.1 (GLEIF LEI golden copy; low-frequency)"
+
+    # 核验运行配置独立于脚手架AI会话；主模型复用受控OPENAI_*配置。
+    agent_enabled: bool = True
+    max_model_calls: int = Field(default=4, ge=1, le=20)
+    max_tool_calls: int = Field(default=2, ge=1, le=20)
+    max_tokens: int = Field(default=6000, ge=512, le=100000)
+    max_output_tokens: int = Field(default=512, ge=64, le=4096)
+    input_window: int = Field(default=4000, ge=512, le=100000)
+    timeout_seconds: float = Field(default=30, gt=0, le=300)
+    tool_timeout_seconds: float = Field(default=3, gt=0, le=30)
+    observation_limit: int = Field(default=10, ge=1, le=50)
+    observation_chars: int = Field(default=4000, ge=256, le=20000)
+    requests_per_minute: int = Field(default=5, ge=1, le=100)
+    run_budget_usd: Decimal | None = Field(default=None, gt=0)
+    daily_budget_usd: Decimal | None = Field(default=None, gt=0)
+    model_prices: dict[str, tuple[Decimal, Decimal]] = Field(default_factory=dict)
+    backup_model: str = ""
+    backup_base_url: str = ""
+    backup_api_key: SecretStr = Field(default=SecretStr(""), exclude=True)
+    executor_enabled: bool = True
+    executor_poll_seconds: float = Field(default=1, ge=0.05, le=10)
 
     @property
     def data_path(self) -> Path:
@@ -69,7 +91,20 @@ class VerifySettings(BaseSettings):
             "auto_gap": self.auto_gap,
             "max_candidates": self.max_candidates,
             "rule_version": self.rule_version,
-            "jurisdictions": sorted(self.jurisdiction_set),
+            "jurisdictions": ",".join(sorted(self.jurisdiction_set)),
+            "agent_enabled": self.agent_enabled,
+            "max_model_calls": self.max_model_calls,
+            "max_tool_calls": self.max_tool_calls,
+            "max_tokens": self.max_tokens,
+            "max_output_tokens": self.max_output_tokens,
+            "input_window": self.input_window,
+            "timeout_seconds": self.timeout_seconds,
+            "tool_timeout_seconds": self.tool_timeout_seconds,
+            "observation_limit": self.observation_limit,
+            "observation_chars": self.observation_chars,
+            "run_budget_usd": str(self.run_budget_usd) if self.run_budget_usd is not None else None,
+            "daily_budget_usd": str(self.daily_budget_usd) if self.daily_budget_usd is not None else None,
+            "model_prices": {key: [str(value) for value in rates] for key, rates in sorted(self.model_prices.items())},
         }
 
 

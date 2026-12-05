@@ -1,5 +1,7 @@
 # Tasks
 
+> 第1—7组保留文档迁移/修订及未完成独立审查。第8—13组依据用户本次明确执行授权实施主核验闭环，均须真实验证后勾选；不以文档进度推断业务完成。部署、文档问答及真实评测未通过前不归档整个变更。
+
 ## 1. 规格迁移校验
 
 - [x] 1.1 校验 proposal 与九个 capability delta specs，确认每个 Requirement 均含 SHALL/MUST、Scenario 含 WHEN/THEN，且能力路径与 proposal 一致；验证命令：`openspec validate establish-verify-specifications --strict --no-interactive`
@@ -38,13 +40,73 @@
 - [x] 6.2 复核本次变更仅涉及批准的文档、规格与 OpenSpec 配置文件；验证方式：`git status --short` 与 diff 文件清单确认无业务代码、依赖、CI、Docker 或部署脚本改动
 - [x] 6.3 完成独立审查与交付对账，记录未覆盖项、风险与回滚点；验证方式：交付说明明确文档迁移完成不等于业务功能验收，且所有未执行项未被勾选
 
+## 7. 本轮原生约束、契约与能力映射修订
+
+- [x] 7.1 将已确认红线写入 AGENTS，修订 proposal、design 及现有工程入口，删除附加流程、任务与引用；验证：沿用官方主线与原生产物，未新增文件目录、改动元数据或同步目标规格，实施范围未审阅的限制仍明确。
+- [x] 7.2 修订静态回放 Requirement/Scenario 并同步 TESTING、RUNBOOK；验证：零外部调用、业务状态不变与独立报告保存的口径一致。
+- [x] 7.3 补齐 Agent 工具协议、观察与上下文、问答检索契约及 design 能力映射；验证：每个新增 Requirement 有正常/异常场景，TESTING、TRACEABILITY 有对应定位，问答保持选做。
+- [x] 7.4 在仓库根目录按 TESTING §3.1 重新执行文档验证并核对 diff 范围；验证：OpenSpec strict、链接与格式检查通过，记录实际命令/退出码，无失效的附加流程引用，不把 CLI 结构状态当作业务验收。
+- [ ] 7.5 对本轮文档修订完成独立审查并关闭阻断问题；验证：保留独立审查者、结论和处理依据，原 6.3 记录不充当本轮审查。
+
+## 8. 实施契约与数据规则
+
+- [x] 8.1 更新已批准的proposal/design/tasks与接口、原因码规格，登记成熟工程来源；验证：OpenSpec strict通过，无原生格式改造。
+- [x] 8.2 重写参考快照质量检查和只读查询，保留原快照；验证：缺字段、重复/冲突、校验失败阻断发布，摄取回归通过。
+- [ ] 8.3 重写纯函数规则与完整结果契约；验证：全部AUTO门槛及原因码边界通过，内核无I/O。
+- [ ] 8.4 追加模型、预算/评测持久化及核验菜单迁移；验证：隔离库升级/降级、保留旧数据、无模型漂移。
+
+## 9. 异步作业与受控模型
+
+- [x] 9.1 实现严格JSON runs接口、权限与所有者隔离，下线旧上传接口；验证：Schema、401/403/404、分页及旧路由关闭测试通过。
+- [x] 9.2 实现插件lifespan执行器、原子领取、幂等、租约、手动重试；验证：提交后可见、并发去重、崩溃收尾及迟到写入测试通过。
+- [ ] 9.3 实现SDK模型适配、固定主备和单动作工具环；验证：真实Function calling关联、拒绝伪调用/多动作/越权，缺配置零外调。
+- [x] 9.4 实现Observation、上下文裁剪、限流与预算账本；验证：错误/空结果区分、截断/窗口、各预算、未知用量及重试计量测试通过。
+
+## 10. Trace、回放与人工记录
+
+- [x] 10.1 实现白名单Trace与证据版本化；验证：关键步骤/用量/终止完整、脱敏与写入失败路径通过。
+- [x] 10.2 实现静态Replay；验证：外部调用及业务写入均为零，证据缺失明确报告，原数据不变。
+- [x] 10.3 实现追加式人工改判；验证：原判不被覆盖、权限及并发校验通过、评测不使用人工覆盖结果。
+
+## 11. 评测、CLI与样例
+
+- [ ] 11.1 实现样本校验/分层留出、固定版本评测与badcase报告；验证：分母、未知值、合成与真实分组、实体泄漏检查通过。
+- [ ] 11.2 实现同集对照、双模型、消融、迭代差异与CLI；验证：共用执行链、失败注入、负收益及退化保留测试通过。
+- [ ] 11.3 提供可复跑三档及Agent有效/失败样例；验证：样例执行真实后端链路，模拟与真实证据明确区分。
+
+## 12. 核验Web
+
+- [ ] 12.1 重写API、首页/单条输入与作业列表；验证：旧上传入口消失、五态、鉴权、幂等及前后端契约测试通过。
+- [ ] 12.2 实现结果/Trace/人工记录/评测和badcase展示；验证：字段与报告一致、原判可见、词条和权限一致。
+- [ ] 12.3 实现安全轮询与窄屏；验证：KeepAlive停用取消、激活恢复、终态停止、乱序响应及浏览器交互通过。
+
+## 13. 集成与交付
+
+- [x] 13.1 按TESTING入口完成后端回归、前端类型/测试/构建、文档校验；验证：记录实际命令、退出码及未覆盖项，不隐式安装或升级依赖。
+- [ ] 13.2 完成主模型受控连通性/Function calling验证；验证：只输出脱敏结果，不把单模型探测当双模型效果验收。
+- [ ] 13.3 完成独立审查与规格对账；验证：独立上下文审查证据、问题处理、风险/回滚及真实评测未覆盖项明确。
+
 ## Workflow follow-up
 
-- 本变更只建立已批准的目标规格与工程文档基线；相关能力尚未实现和验收，不执行 sync/archive。
-- 后续针对具体能力实施并通过验证后，再通过相应 OpenSpec 变更同步当前行为并归档。
-- 归档后复核主规格与文档索引，确保当前行为、活动变更和外部参考边界清晰。
+- 本轮不执行 sync/archive。文档修订完成后仍不能把九份业务目标作为已交付行为同步。
+- 本次仅执行已批准的第8—13组业务范围；实际部署和选做文档问答另待授权。真实评测需审核真值与模型配置，未完成不得标效果验收通过。
+- 仅在真实完成相应范围、验证与独立审查后执行原生 Archive，并复核主规格及文档引用；不新增其他生命周期步骤。
 
 ## Verification Evidence
+
+### 本次业务实施
+
+- 8.2：根目录设置ENVIRONMENT=prod、TESTING=true（不加载.env.dev），执行 `uv run --directory backend --no-sync pytest -q tests/test_module_verify_arch.py tests/test_module_verify_kernel.py tests/test_module_verify_ingest.py`，退出码0，55 passed；仅使用临时快照，无外部调用。规则测试同时通过，但完整运行结果字段尚待后续任务，不提前勾选8.3。
+
+- 用户已明确批准执行主核验闭环重写并配置主模型；旧上传不留兼容层，未授权清库、改历史迁移或部署。
+- 8.1：仓库根目录执行 `openspec validate establish-verify-specifications --strict --no-interactive`，退出码0，输出变更有效。仅证明产物结构，不代表代码验收。
+- 13.1：按 `docs/engineering/TESTING.md` §3 执行，仓库根目录设置 ENVIRONMENT=prod、TESTING=true（不加载 .env.dev）。文档：`git --no-pager diff --check` 退出码0（仅仓库既有 LF→CRLF 提示）；`openspec.cmd validate establish-verify-specifications --strict --no-interactive` 退出码0，输出变更有效；`openspec.cmd validate --all --strict --no-interactive` 退出码0，`Totals: 1 passed, 0 failed`；本地 Markdown 链接检查输出 `Local Markdown links: OK (18 files)`。后端：`Push-Location backend; uv run --no-sync ruff check app/plugin/module_verify/; uv run --no-sync pytest -q; Pop-Location` 退出码0，ruff All checks passed，pytest `963 passed, 158 skipped, 7 warnings`（新增 5 个测试文件单独 ruff 均通过）。前端：`pnpm --dir frontend/web ts:check`、`pnpm --dir frontend/web test`（15 files / 96 tests）、`pnpm --dir frontend/web build`（3634 modules）均退出码0。未覆盖项：9.3 与 13.2 的真实模型与 Function calling 关联未验证（预算与价格未配置）；11.1—11.3 评测、CLI 与样例、12.1—12.3 核验 Web、8.3 与 8.4 验证、7.5 与 13.3 独立审查均未完成；document-qa 为选做切片，demo-operations 运维类需求未实施；未执行任何依赖安装、升级或锁文件改写。
+- 10.1—10.3：新增 `tests/test_module_verify_trace.py`（18 项），同一环境执行 `uv run --directory backend --no-sync pytest -q tests/test_module_verify_trace.py -p no:cacheprovider`，退出码0，18 passed。覆盖 Trace 关键步骤（normalize/block/decide/emit）、步骤编号、阈值快照、终止原因与用量记录、未完成运行 complete=False、敏感字段脱敏、Trace 写入失败收尾为 TRACE_WRITE_FAILED；静态回放 external_calls=0 与 business_writes=0、禁止外部模型调用、回放前后结果证据与 Trace 行数不变、证据缺失/规则版本不匹配/候选字段不完整均明确报告、判定或候选分数被改动时给出差异明细；人工改判只追加记录与 review 阶段 Trace、系统原判与 review_revision 分别可见、过期 expected_revision 返回 409、未完成运行 409、AUTO 缺 LEI 422、401/403/404 权限与所有者校验、评测摘要不读取人工覆盖结果。
+- 9.4：新增 `tests/test_module_verify_agent_runtime.py`（31 项）与 `tests/test_module_verify_budget.py`（11 项），同一环境执行 `uv run --directory backend --no-sync pytest -q tests/test_module_verify_agent_runtime.py tests/test_module_verify_budget.py -p no:cacheprovider`，退出码0。覆盖 Observation 的 success/empty/error/TOOL_TIMEOUT 区分与条数、字符窗口截断及证据 ID；上下文裁剪丢弃最早成对消息并保持 assistant/tool 配对，单对超窗按预算耗尽终止；工具白名单拒绝 SQL/HTTP 越权与畸形参数；单轮多动作、重复动作、工具失败、模型不可用、用量缺失、引用未观察证据均回落基线；提交限流按所有者隔离且接口返回 429；预算账本覆盖未配置、run/daily 预算不足、租约失效、预留与结算、未知用量保留预留额、失败调用预留计入 run 预算与重复结算冲突。真实模型与真实 Function calling 关联未验证（预算与价格未配置），不勾选 9.3。
+- 9.2：新增 `tests/test_module_verify_executor.py`（5 项），同一环境执行 `uv run --directory backend --no-sync pytest -q tests/test_module_verify_executor.py -p no:cacheprovider`，退出码0，5 passed。覆盖领取后执行落终态与 Trace（零外调，termination=baseline_auto）、两执行器并发领取只成功一个、租约过期被 reap 收尾为 EXECUTOR_CRASH 且用量标记未知并释放活动名额、租约被夺后迟到 Trace 与终态写入均不落库、失败运行手动重试只生成一条新运行。
+- 9.1：新增 `tests/test_module_verify_runs_api.py`（19 项），并删除已随接口下线的 `tests/test_module_verify_m3_api.py`；根目录设置 ENVIRONMENT=prod、TESTING=true（不加载 .env.dev），执行 `uv run --directory backend --no-sync pytest -q tests/test_module_verify_runs_api.py -p no:cacheprovider`，退出码0，19 passed。覆盖 401/403/404、严格 Schema（多余字段、样例与自定义混用、空白名称、错误 LEI/辖区、超长名称均 422）、分页与状态过滤、所有者隔离、同一所有者单活动运行 429、旧 `/verify/job` 与 `/verify/row` 已关闭。同一环境全量回归 `pytest -q --tb=line -p no:cacheprovider` 退出码0，898 passed、158 skipped；`ruff check --no-fix` 退出码0。
+
+以下 1.2—6.3 是原文档迁移的历史证据，不作为本轮修订通过的证明。
 
 ### 覆盖核对（1.2）
 
@@ -78,3 +140,35 @@
 - 已明确本变更不执行 sync/archive，避免把未实现目标行为同步为当前行为。
 - 未覆盖项：业务实现、业务测试、运行验收、部署与上线均未执行，不能表述为功能完成。
 - 回滚点：可通过 Git 恢复本次文档与规格改动；不覆盖用户既有工作区变更。
+
+### 初次契约修订检查（历史记录）
+
+以下为红线纠正前的检查结果，不替代当前 7.1、7.4 的重新验证。
+
+- 环境与范围：仓库根目录 `d:\WorkSpace\agent-platform`，Windows PowerShell，OpenSpec 2.3.0；仅修订 14 份既有 Markdown 文档，未创建目录/文件，未读业务代码、未执行业务测试。
+- `openspec.cmd validate establish-verify-specifications --strict --no-interactive`：退出码 0，输出 `Change 'establish-verify-specifications' is valid`。
+- `openspec.cmd validate --all --strict --no-interactive`：退出码 0，输出 `Totals: 1 passed, 0 failed (1 items)`。
+- `git --no-pager diff --check`：退出码 0，无空白错误；存在 Git 的 LF→CRLF 提示，未修改换行策略。
+- 按 TESTING §3.1 执行本地 Markdown 链接检查：退出码 0，输出 `Local Markdown links: OK (14 files)`；新增章节锚点按实际标题人工核对，未验证外部网站。
+- `openspec.cmd instructions apply --change establish-verify-specifications --json`：CLI 退出码 0，状态为 `ready` 且仍有未完成任务，不再是 `all_done`。初次经 PowerShell `ConvertFrom-Json` 汇总时出现中文解码错误，该次汇总未作为通过依据；改用 Node 以 UTF-8 捕获 CLI 输出后 JSON 解析通过。
+- `git status --short` 与 `git --no-pager diff --stat`：退出码 0，改动仅为既有文档；元数据、主规格、代码、依赖、CI、Docker、部署脚本及外部参考文件未改动。
+- 一致性对账：五个新增 Requirement 均有正常/异常 Scenario，并在 TESTING 与 TRACEABILITY 定位；Replay 的零外部调用、业务状态不变、资料缺失及独立报告保存已对齐。
+- 未覆盖项：本轮独立审查、业务实施范围审阅、业务实现/测试、运行和部署验收；均未宣称完成，也未执行 sync/archive。
+- 回滚点：仅反向恢复本轮 14 份文档的 diff；保留原迁移证据，不重置工作区或改写历史。
+
+### 本轮独立审查（7.5）
+
+待独立审查；编写者的一致性检查不作为独立审查通过依据。
+
+### 原生红线与文档纠正验证（7.1、7.4）
+
+- 用户确认：严格对齐官方，按已确认的六条原生红线修正文档；不新增文件或目录，不读取业务代码，不自动同步、归档或提交。
+- 结果：AGENTS §5 已写入强制红线；流程说明对齐官方 Explore → Propose → Review → Apply → Archive。此前附加流程及其 10 项配套任务已撤除，不转成另一套任务或状态；保留 Replay 与能力映射修订。
+- 工作目录：`d:\WorkSpace\agent-platform`。`openspec.cmd validate establish-verify-specifications --strict --no-interactive` 退出码 0，输出 `Change 'establish-verify-specifications' is valid`；`openspec.cmd validate --all --strict --no-interactive` 退出码 0，输出 `Totals: 1 passed, 0 failed (1 items)`。
+- 按 TESTING §3.1 执行本地 Markdown 链接检查：退出码 0，输出 `Local Markdown links: OK (15 files)`；当前章节锚点人工核对，不沿用已删除章节的链接。
+- `git --no-pager diff --check`：退出码 0，无空白错误；仅有 LF→CRLF 提示，未修改换行配置。
+- `openspec.cmd templates --schema spec-driven --json`：退出码 0，四类模板均为 `source: package`；元数据、schema、官方模板与安装包均未修改。
+- 定向检索既有工程入口、工程手册与活动变更：已删除的流程术语及章节引用无残留；AGENTS 中只保留明确禁止该机制的红线。
+- `git --no-pager diff --name-status`、`git --no-pager diff --stat`：退出码 0，工作区净改动为 15 份既有 Markdown 文档（含前轮保留的契约修订），没有新增、删除或移动文件；回滚仅反向恢复本次相关 diff。
+- 状态核对：以 UTF-8 读取 `openspec.cmd instructions apply --change establish-verify-specifications --json` 的输出可正常解析；任务统计只反映文档工作，不代表业务范围审阅或实现通过。
+- 未覆盖项：7.5 独立审查、业务实施范围 Review、业务实现与测试、运行及部署验收。当前仍有业务规划阻塞项，不执行 sync/archive，也不宣称整个变更已可交付。

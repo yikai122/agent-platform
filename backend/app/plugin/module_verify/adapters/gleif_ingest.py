@@ -31,13 +31,14 @@ import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import httpx
 
 from app.core.logger import logger
 from app.plugin.module_verify.adapters.reference_data import INDEX_FILE, MANIFEST_FILE
 from app.plugin.module_verify.config import VerifySettings, get_verify_settings
-from app.plugin.module_verify.kernel.normalize import normalize_country, normalize_name
+from app.plugin.module_verify.kernel.normalize import normalize_country, normalize_name, valid_lei
 
 LICENSE = "CC0-1.0"
 BATCH_SIZE = 5000
@@ -340,10 +341,18 @@ def build_index(
     source_file_id: int | None = None,
     zip_checksum: str | None = None,
 ) -> dict[str, Any]:
-    """把官方 zip 转成只读 SQLite 索引 + manifest。"""
+    """构建不可变索引；质量通过后原子发布清单，失败不覆盖旧快照。"""
+    if limit is not None and limit < 1:
+        raise ValueError("limit必须大于零")
     out_dir.mkdir(parents=True, exist_ok=True)
-    tmp_index = out_dir / f"{INDEX_FILE}.tmp"
-    tmp_index.unlink(missing_ok=True)
+    build_id = uuid4().hex
+    tmp_index = out_dir / f"index-{build_id}.tmp"
+    index_path = out_dir / f"index-{build_id}.sqlite"
+    quality_path = out_dir / f"quality-{build_id}.json"
+    actual_zip_checksum = _sha256_file(zip_path)
+    if zip_checksum and zip_checksum != actual_zip_checksum:
+        quality_path.write_text(json.dumps({"status": "failed", "error": "checksum_mismatch"}), encoding="utf-8")
+        raise RuntimeError("参考数据校验和不匹配")
 
     connection = sqlite3.connect(tmp_index)
     connection.execute("PRAGMA journal_mode=OFF")
@@ -363,37 +372,50 @@ def build_index(
     batch: list[tuple[str, str, str, str | None, str]] = []
     columns: dict[str, str] | None = None
 
-    for row in _iter_zip_records(zip_path):
-        if columns is None:
-            columns = _detect_columns(list(row.keys()))
-        record_count += 1
-        if record_count % PROGRESS_EVERY == 0:
-            logger.info("已扫描 {} 行，入索引 {} 行", record_count, indexed_count)
-
-        lei = (row.get(columns["lei"]) or "").strip()
-        name = (row.get(columns["name"]) or "").strip()
-        status = (row.get(columns["status"]) or "").strip().upper()
-        jurisdiction = normalize_country(row.get(columns["jurisdiction"]))
-        if not lei or not name or status != "ACTIVE":
-            continue
-        if jurisdictions and jurisdiction not in jurisdictions:
-            continue
-
-        batch.append((lei, name, normalize_name(name), jurisdiction, status))
-        indexed_count += 1
-        if len(batch) >= BATCH_SIZE:
-            connection.executemany("INSERT OR REPLACE INTO entities VALUES (?, ?, ?, ?, ?)", batch)
-            batch.clear()
-        if limit is not None and indexed_count >= limit:
-            break
-
-    if batch:
-        connection.executemany("INSERT OR REPLACE INTO entities VALUES (?, ?, ?, ?, ?)", batch)
-    connection.execute("CREATE INDEX idx_entities_norm ON entities(norm_name)")
-    connection.execute("CREATE INDEX idx_entities_jur_norm ON entities(jurisdiction, norm_name)")
-    connection.commit()
-    connection.close()
-    os.replace(tmp_index, out_dir / INDEX_FILE)
+    connection.execute("CREATE TABLE seen (lei TEXT PRIMARY KEY)")
+    error = ""
+    try:
+        for row in _iter_zip_records(zip_path):
+            if columns is None:
+                columns = _detect_columns(list(row.keys()))
+            record_count += 1
+            lei = (row.get(columns["lei"]) or "").strip()
+            name = (row.get(columns["name"]) or "").strip()
+            status = (row.get(columns["status"]) or "").strip().upper()
+            jurisdiction = normalize_country(row.get(columns["jurisdiction"]))
+            if not valid_lei(lei) or not normalize_name(name) or not jurisdiction or status not in {"ACTIVE", "INACTIVE"}:
+                error = "invalid_required_fields"
+                raise RuntimeError(f"参考数据质量失败：第{record_count}条记录的必需字段无效")
+            try:
+                connection.execute("INSERT INTO seen VALUES (?)", (lei,))
+            except sqlite3.IntegrityError as exc:
+                error = "duplicate_or_conflicting_lei"
+                raise RuntimeError(f"参考数据质量失败：第{record_count}条记录LEI重复或冲突") from exc
+            if status != "ACTIVE" or (jurisdictions and jurisdiction not in jurisdictions):
+                continue
+            batch.append((lei, name, normalize_name(name), jurisdiction, status))
+            indexed_count += 1
+            if len(batch) >= BATCH_SIZE:
+                connection.executemany("INSERT INTO entities VALUES (?, ?, ?, ?, ?)", batch)
+                batch.clear()
+            if limit is not None and indexed_count >= limit:
+                break
+        if not indexed_count:
+            error = "empty_dataset"
+            raise RuntimeError("参考数据质量失败：无有效记录")
+        if batch:
+            connection.executemany("INSERT INTO entities VALUES (?, ?, ?, ?, ?)", batch)
+        connection.execute("DROP TABLE seen")
+        connection.execute("CREATE INDEX idx_entities_norm ON entities(norm_name)")
+        connection.execute("CREATE INDEX idx_entities_jur_norm ON entities(jurisdiction, norm_name)")
+        connection.commit()
+    except (RuntimeError, ValueError, sqlite3.Error, OSError, ET.ParseError, zipfile.BadZipFile) as exc:
+        quality_path.write_text(json.dumps({"status": "failed", "row": record_count, "error": error or type(exc).__name__}), encoding="utf-8")
+        raise
+    finally:
+        connection.close()
+    os.replace(tmp_index, index_path)
+    quality_path.write_text(json.dumps({"status": "passed", "checked_records": record_count, "complete": limit is None}), encoding="utf-8")
 
     resolved_version = version or content_date or zip_path.stem
     manifest = {
@@ -406,19 +428,25 @@ def build_index(
         "content_date": content_date,
         "cdf_version": cdf_version,
         "zip_file": zip_path.name,
-        "zip_checksum": zip_checksum or _sha256_file(zip_path),
+        "zip_checksum": actual_zip_checksum,
+        "index_checksum": _sha256_file(index_path),
+        "quality_status": "passed",
+        "quality_report": quality_path.name,
+        "complete": limit is None,
         "record_count": record_count,
         "indexed_count": indexed_count,
         "jurisdictions": sorted(jurisdictions),
         "license": LICENSE,
-        "truth_source": "GLEIF published LEI records (CDF)",
-        "labeler": "GLEIF",
-        "reviewer": "n/a",
+        "reference_source": "GLEIF published LEI records (CDF)",
+        "truth_source": "not_labeled",
+        "labeler": None,
+        "reviewer": None,
         "status": "active",
         "built_at": _now_iso(),
-        "index_file": INDEX_FILE,
+        "index_file": index_path.name,
     }
-    manifest_path = out_dir / f"{MANIFEST_FILE}.tmp"
+    manifest_path = out_dir / f"manifest-{build_id}.tmp"
+    (out_dir / f"manifest-{build_id}.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     os.replace(manifest_path, out_dir / MANIFEST_FILE)
 
@@ -485,7 +513,9 @@ def run(
             not force
             and existing is not None
             and int(existing.get("source_file_id") or 0) == file_id
-            and (base / INDEX_FILE).is_file()
+            and (base / str(existing.get("index_file", INDEX_FILE))).is_file()
+            and existing.get("quality_status") == "passed"
+            and existing.get("complete") is True
             and existing.get("jurisdictions") == sorted(allowed)
         ):
             logger.info("快照已是最新（id={}），本次不下载", file_id)

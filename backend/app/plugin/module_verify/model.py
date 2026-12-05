@@ -7,7 +7,7 @@
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import Boolean, Date, DateTime, Float, Index, Integer, String
+from sqlalchemy import BigInteger, Boolean, Date, DateTime, Float, Index, Integer, String
 from sqlalchemy.orm import Mapped, declared_attr, mapped_column
 
 from app.core.base_model import JSONType, ModelMixin
@@ -49,6 +49,18 @@ class VerifyJobModel(ModelMixin):
     elapsed_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0, comment="作业耗时(毫秒)")
     created_id: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="创建人ID")
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="完成时间")
+    contract_version: Mapped[str | None] = mapped_column(String(16), nullable=True, comment="运行契约版本，旧记录为空")
+    input_data: Mapped[dict[str, Any] | None] = mapped_column(JSONType, nullable=True, comment="单条规范输入")
+    result_data: Mapped[dict[str, Any] | None] = mapped_column(JSONType, nullable=True, comment="运行结果与完整证据")
+    usage_data: Mapped[dict[str, Any] | None] = mapped_column(JSONType, nullable=True, comment="用量与未知状态")
+    trace_uuid: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="运行Trace标识")
+    fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="不可变请求指纹")
+    dedupe_key: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True, comment="活动及成功作业幂等键")
+    active_owner: Mapped[int | None] = mapped_column(Integer, nullable=True, unique=True, comment="用户活动作业互斥位")
+    lease_token: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="领取令牌")
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="租约截止时间")
+    error_code: Mapped[str | None] = mapped_column(String(32), nullable=True, comment="执行失败码")
+    review_revision: Mapped[int | None] = mapped_column(Integer, nullable=True, default=0, comment="人工记录并发版本")
 
 
 class VerifyRowModel(ModelMixin):
@@ -128,6 +140,8 @@ class VerifyDecisionModel(ModelMixin):
     to_verdict: Mapped[str] = mapped_column(String(10), nullable=False, comment="新结论")
     operator_id: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="操作人ID")
     reason: Mapped[str] = mapped_column(String(255), nullable=False, comment="改判原因")
+    evidence_refs: Mapped[list[str] | None] = mapped_column(JSONType, nullable=True, comment="改判依据与Trace引用")
+    matched_lei: Mapped[str | None] = mapped_column(String(20), nullable=True, comment="人工确认LEI")
 
     @declared_attr.directive
     def __table_args__(cls) -> tuple:
@@ -136,6 +150,43 @@ class VerifyDecisionModel(ModelMixin):
             Index("ix_verify_decision_created_deleted", "created_time", "is_deleted"),
             Index("ix_verify_decision_row", "row_id"),
         )
+
+
+class VerifyBudgetModel(ModelMixin):
+    """预算和请求频率计数；金额采用百万分之一美元，原子预留。"""
+
+    __tablename__ = "verify_budget"
+    scope_key: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
+    status: Mapped[str] = mapped_column(String(16), default="active", nullable=False)
+    spent_micros: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    reserved_micros: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    request_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+
+class VerifyUsageModel(ModelMixin):
+    """外部调用账本；未知用量不释放已预留费用。"""
+
+    __tablename__ = "verify_usage"
+    job_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    scope_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="pending", nullable=False)
+    model: Mapped[str] = mapped_column(String(128), nullable=False)
+    reserved_micros: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    cost_micros: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    input_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    output_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    error_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+
+class VerifyEvaluationModel(ModelMixin):
+    """版本化评测，只发布显式脱敏摘要。"""
+
+    __tablename__ = "verify_evaluation"
+    status: Mapped[str] = mapped_column(String(16), default="completed", nullable=False)
+    created_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    version: Mapped[str] = mapped_column(String(64), nullable=False)
+    is_public: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    report: Mapped[dict[str, Any]] = mapped_column(JSONType, nullable=False)
 
 
 class VerifyDatasetModel(ModelMixin):

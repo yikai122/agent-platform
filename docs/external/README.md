@@ -8,6 +8,14 @@
 | [范围裁决基线](./scope-baseline.md) | 知识点四档裁决、适用域与选做触发条件 | 不复制需求正文，不记录实现进度 |
 | [岗位求职意图与能力映射](./job-map.md) | 岗位定位、JD 能力映射、面试表达、展示话术与求职取舍 | 不虚构具体 JD，不作为产品行为或验收依据 |
 
+## 成熟工程接口参考
+
+- [Agno v2.5.8 Agent run路由](https://github.com/agno-agi/agno/blob/v2.5.8/libs/agno/agno/os/routers/agents/router.py)：运行提交/查询分离；许可证Apache-2.0已核实。不引入其会话或业务运行时。
+- [OpenAI Agents SDK v0.6.5 Function Schema](https://github.com/openai/openai-agents-python/blob/v0.6.5/src/agents/function_schema.py)：Pydantic严格工具Schema；许可证MIT已核实。
+- [OpenAI Agents SDK工具循环说明](https://openai.github.io/openai-agents-python/running_agents/)：工具调用关联、有界循环与失败边界；本项目执行权仍由程序规则控制。
+
+上述材料仅是接口模式参考；具体采纳及不采纳理由由活动变更design记录，不以外部默认行为覆盖项目规格。
+
 ## 使用规则
 
 1. 产品行为、当前行为和变更增量只以 `openspec/specs/` 与活动变更规格为准。

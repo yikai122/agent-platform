@@ -13,10 +13,10 @@
 
 ## 一项变更
 
-- 使用原生 proposal、specs、design、tasks 完成澄清与方案确认，不另填任务卡。
+- 沿用官方 Explore → Propose → Review → Apply → Archive，使用当前 schema 要求的原生产物，不另填任务卡；不得改造流程、格式或目录，强制约束见 [AGENTS §5](AGENTS.md#5-红线)。
 - 规格写可观察 Requirement 与 Scenario，tasks 写实施步骤；先批准后 apply，L2 须有当次明确实施授权。
 - 一个 change 对应一个可独立验收的 PR；大需求按可交付切片拆分，不按目录数量拆分。
-- 实施、测试、独立审查与对账通过后，同步主规格并归档；不把“已生成文档”当成“已完成开发”。
+- 有行为增量的变更在实施、测试、独立审查与对账通过后，通过原生 Archive 同步主规格并保存历史；无业务 delta 的纯文档变更按自身范围验收。发现四类产物范围不一致时先 Review 修订，不把“文档任务完成”当成“业务开发完成”。
 - 当前追溯使用 `capability → Requirement → Scenario`，不使用旧需求编号作为主键。
 - 工具接入与日常命令见 [WORKFLOW §5](docs/engineering/WORKFLOW.md#5-工具接入与日常命令)。
 

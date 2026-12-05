@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from dataclasses import dataclass
@@ -21,6 +22,10 @@ INDEX_FILE = "index.sqlite"
 
 class SnapshotMissingError(RuntimeError):
     """本地快照缺失：主链路应降级为 DATA_SOURCE_UNAVAILABLE。"""
+
+
+class SnapshotQualityError(RuntimeError):
+    """快照未通过质量验收或校验和发生变化，禁止参与判定。"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +55,8 @@ class DatasetMeta:
     cdf_version: str | None
     built_at: str
     source_url: str | None = None
+    index_checksum: str | None = None
+    quality_valid: bool = False
 
 
 @runtime_checkable
@@ -59,6 +66,8 @@ class ReferenceDataAdapter(Protocol):
     def meta(self) -> DatasetMeta: ...
 
     def search(self, name: str | None, country: str | None = None, limit: int = 200) -> list[ReferenceEntity]: ...
+
+    def get_entity(self, lei: str) -> ReferenceEntity | None: ...
 
 
 def load_manifest(data_dir: Path | str) -> dict[str, Any]:
@@ -83,12 +92,24 @@ class SqliteReferenceDataAdapter:
     再叠加泛化前缀（如以数字/常见词开头）只会把候选撞到 CANDIDATE_OVERFLOW。
     """
 
-    def __init__(self, data_dir: Path | str) -> None:
+    def __init__(self, data_dir: Path | str, manifest_snapshot: dict[str, Any] | None = None) -> None:
         self.data_dir = Path(data_dir)
-        self.index_path = self.data_dir / INDEX_FILE
-        manifest = load_manifest(self.data_dir)
+        manifest = dict(manifest_snapshot) if manifest_snapshot is not None else load_manifest(self.data_dir)
+        if not {"dataset_id", "version", "index_checksum"} <= manifest.keys():
+            raise SnapshotQualityError("参考清单缺少版本或校验字段")
+        self.manifest = dict(manifest)
+        index_file = str(manifest.get("index_file", INDEX_FILE))
+        self.index_path = (self.data_dir / index_file).resolve()
+        if self.index_path.parent != self.data_dir.resolve():
+            raise SnapshotQualityError("参考索引路径不属于快照目录")
         if not self.index_path.is_file():
-            raise SnapshotMissingError(f"参考数据索引缺失: {self.index_path}")
+            raise SnapshotMissingError("参考数据索引缺失")
+        if manifest.get("quality_status") != "passed" or manifest.get("complete") is not True:
+            raise SnapshotQualityError("参考快照缺少完整质量验收，请重新校验构建")
+        with self.index_path.open("rb") as handle:
+            digest = "sha256:" + hashlib.file_digest(handle, "sha256").hexdigest()
+        if digest != manifest.get("index_checksum"):
+            raise SnapshotQualityError("参考索引校验和不匹配")
         self._meta = DatasetMeta(
             dataset_id=str(manifest["dataset_id"]),
             name=str(manifest.get("name", "GLEIF LEI Level 1 Golden Copy")),
@@ -103,6 +124,8 @@ class SqliteReferenceDataAdapter:
             cdf_version=manifest.get("cdf_version"),
             built_at=str(manifest.get("built_at", "")),
             source_url=manifest.get("source_url"),
+            index_checksum=digest,
+            quality_valid=True,
         )
         self._conn: sqlite3.Connection | None = None
 
@@ -128,7 +151,7 @@ class SqliteReferenceDataAdapter:
 
         where = "status = 'ACTIVE'"
         rows: dict[str, sqlite3.Row] = {}
-        exact_sql = f"SELECT lei, name, jurisdiction, status FROM entities WHERE {where} AND norm_name = ? LIMIT ?"
+        exact_sql = f"SELECT lei, name, jurisdiction, status FROM entities WHERE {where} AND norm_name = ? ORDER BY lei LIMIT ?"
         for row in self._connection().execute(exact_sql, [normalized, limit]):
             rows[row["lei"]] = row
         if rows:
@@ -145,7 +168,7 @@ class SqliteReferenceDataAdapter:
         keys = blocking_keys(normalized)
         if keys:
             clauses = " OR ".join(["norm_name LIKE ? ESCAPE '\\'"] * len(keys))
-            prefix_sql = f"SELECT lei, name, jurisdiction, status FROM entities WHERE {where} AND ({clauses}) LIMIT ?"
+            prefix_sql = f"SELECT lei, name, jurisdiction, status FROM entities WHERE {where} AND ({clauses}) ORDER BY lei LIMIT ?"
             prefix_params: list[Any] = [*(f"{_escape_like(key)}%" for key in keys), limit]
             for row in self._connection().execute(prefix_sql, prefix_params):
                 rows.setdefault(row["lei"], row)
@@ -160,6 +183,11 @@ class SqliteReferenceDataAdapter:
             for row in list(rows.values())[:limit]
         ]
 
+    def get_entity(self, lei: str) -> ReferenceEntity | None:
+        """参数绑定查证LEI，不接受模型提供SQL或文件路径。"""
+        row = self._connection().execute("SELECT lei, name, jurisdiction, status FROM entities WHERE lei = ?", (lei,)).fetchone()
+        return ReferenceEntity(**dict(row)) if row else None
+
     def close(self) -> None:
         if self._conn is not None:
             self._conn.close()
@@ -173,7 +201,9 @@ def get_reference_adapter(data_dir: Path | str | None = None) -> SqliteReference
     """获取进程内快照适配器；快照缺失返回 None，由服务层降级为 DATA_SOURCE_UNAVAILABLE。"""
     global _adapter_cache
     target = Path(data_dir) if data_dir is not None else get_verify_settings().data_path
-    key = str(target.resolve())
+    manifest = target / MANIFEST_FILE
+    stamp = manifest.stat().st_mtime_ns if manifest.is_file() else 0
+    key = f"{target.resolve()}:{stamp}"
     if _adapter_cache is not None and _adapter_cache[0] == key:
         return _adapter_cache[1]
     if _adapter_cache is not None:

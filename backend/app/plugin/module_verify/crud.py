@@ -1,57 +1,50 @@
-"""名单核验数据访问层：复用脚手架 ``CRUDBase``，不自行建连接池。"""
-
-from __future__ import annotations
+"""运行资源数据层：复用脚手架会话与CRUD基础，显式限制所有者。"""
 
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.enums import RET
 from app.core.base_crud import CRUDBase
-from app.core.base_schema import AuthSchema
-from app.plugin.module_verify.model import (
-    VerifyDatasetModel,
-    VerifyJobModel,
-    VerifyRowModel,
-)
-from app.plugin.module_verify.schema import (
-    VerifyDatasetCreateSchema,
-    VerifyJobCreateSchema,
-    VerifyRowCreateSchema,
-)
+from app.core.exceptions import CustomException
+from app.plugin.module_verify.model import VerifyDecisionModel, VerifyJobModel, VerifyRowModel, VerifyTraceModel
+from app.plugin.module_verify.schema import RunCreateSchema
+
+CONTRACT_VERSION = "runs-v2"
 
 
-class VerifyJobCRUD(CRUDBase[VerifyJobModel, VerifyJobCreateSchema, VerifyJobCreateSchema]):
-    """作业数据层。"""
-
-    def __init__(self, auth: AuthSchema, db: AsyncSession) -> None:
+class VerifyRunCRUD(CRUDBase[VerifyJobModel, RunCreateSchema, RunCreateSchema]):
+    def __init__(self, auth, db):
         super().__init__(model=VerifyJobModel, auth=auth, db=db)
+        self.session = db
+        self.owner_id = auth.user.id
 
-    async def count_verdicts(self, job_id: int) -> dict[str, int]:
-        """统计作业内三档结论数量；无行时返回全 0。"""
-        statement = (
-            select(VerifyRowModel.verdict, func.count())
-            .where(
-                VerifyRowModel.job_id == job_id,
-                VerifyRowModel.is_deleted.is_(False),
-            )
-            .group_by(VerifyRowModel.verdict)
-        )
-        rows = (await self.db.execute(statement)).all()
-        counts = {"AUTO": 0, "MULTI": 0, "UNABLE": 0}
-        for verdict, count in rows:
-            if verdict in counts:
-                counts[verdict] = int(count)
-        return counts
+    def owned(self):
+        return select(VerifyJobModel).where(VerifyJobModel.created_id == self.owner_id,
+                                          VerifyJobModel.contract_version == CONTRACT_VERSION,
+                                          VerifyJobModel.is_deleted.is_(False))
 
+    async def owned_run(self, run_id: str) -> VerifyJobModel:
+        job = await self.session.scalar(self.owned().where(VerifyJobModel.uuid == run_id))
+        if job is None:
+            raise CustomException(msg="核验运行不存在", code=RET.NOT_FOUND.code)
+        return job
 
-class VerifyRowCRUD(CRUDBase[VerifyRowModel, VerifyRowCreateSchema, VerifyRowCreateSchema]):
-    """行结果数据层。"""
+    async def list_runs(self, page_no: int, page_size: int, status: str | None):
+        statement = self.owned()
+        if status:
+            statement = statement.where(VerifyJobModel.status == status)
+        total = await self.session.scalar(select(func.count()).select_from(statement.subquery()))
+        jobs = list((await self.session.scalars(statement.order_by(VerifyJobModel.id.desc()).offset((page_no - 1) * page_size).limit(page_size))).all())
+        return jobs, total
 
-    def __init__(self, auth: AuthSchema, db: AsyncSession) -> None:
-        super().__init__(model=VerifyRowModel, auth=auth, db=db)
+    async def row(self, job_id: int):
+        return await self.session.scalar(select(VerifyRowModel).where(VerifyRowModel.job_id == job_id, VerifyRowModel.is_deleted.is_(False)))
 
+    async def reviews(self, job_id: int):
+        return list((await self.session.scalars(select(VerifyDecisionModel).join(
+            VerifyRowModel, VerifyRowModel.id == VerifyDecisionModel.row_id,
+        ).where(VerifyRowModel.job_id == job_id).order_by(VerifyDecisionModel.id.desc()))).all())
 
-class VerifyDatasetCRUD(CRUDBase[VerifyDatasetModel, VerifyDatasetCreateSchema, VerifyDatasetCreateSchema]):
-    """数据清单数据层。"""
-
-    def __init__(self, auth: AuthSchema, db: AsyncSession) -> None:
-        super().__init__(model=VerifyDatasetModel, auth=auth, db=db)
+    async def traces(self, job_id: int):
+        return list((await self.session.scalars(select(VerifyTraceModel).where(
+            VerifyTraceModel.job_id == job_id,
+        ).order_by(VerifyTraceModel.step_no))).all())

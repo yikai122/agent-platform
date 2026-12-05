@@ -5,6 +5,10 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
+import pytest
+
 from app.plugin.module_verify.kernel import reasons
 from app.plugin.module_verify.kernel.decide import (
     VERDICT_AUTO,
@@ -18,7 +22,8 @@ from app.plugin.module_verify.kernel.normalize import blocking_keys, normalize_c
 
 
 def _scored(lei: str, name: str, score: float, *, jurisdiction: str | None = None, source: str = "lexical") -> ScoredCandidate:
-    return ScoredCandidate(candidate=Candidate(lei=lei, name=name, jurisdiction=jurisdiction, source=source), score=score)
+    actual_lei = {"L1": "529900T8BM49AURSDO55", "L2": "5493001KJTIIGC8Y1R12"}.get(lei, lei)
+    return ScoredCandidate(candidate=Candidate(lei=actual_lei, name=name, jurisdiction=jurisdiction, source=source), score=score)
 
 
 # ── 归一化 ──
@@ -100,10 +105,10 @@ def test_decide_auto_requires_lexical_and_gap() -> None:
     single = [_scored("L1", "Acme", 0.99, jurisdiction="US")]
     decision = decide("Acme", "US", single)
     assert decision.verdict == VERDICT_AUTO
-    assert decision.lei == "L1"
+    assert decision.lei == "529900T8BM49AURSDO55"
     assert decision.matched_name == "Acme"
     assert decision.candidate_source == "lexical"
-    assert decision.reason_code is None
+    assert decision.reason_code == reasons.AUTO_EVIDENCE_SATISFIED
 
 
 def test_decide_gap_too_small_stays_multi() -> None:
@@ -126,10 +131,12 @@ def test_decide_country_mismatch_blocks_auto() -> None:
     assert decision.reason_code == reasons.COUNTRY_MISMATCH
 
 
-def test_decide_unknown_country_does_not_block() -> None:
+def test_decide_unknown_country_blocks_auto() -> None:
+    """entity-verification → AUTO证据门槛 → 辖区证据缺失。"""
     scored = [_scored("L1", "Acme", 0.99, jurisdiction="US")]
     decision = decide("Acme", "Narnia", scored)
-    assert decision.verdict == VERDICT_AUTO
+    assert decision.verdict == VERDICT_MULTI
+    assert decision.reason_code == reasons.EVIDENCE_INCOMPLETE
 
 
 def test_decide_candidate_overflow() -> None:
@@ -150,7 +157,7 @@ def test_decide_custom_thresholds() -> None:
 def test_reason_codes_are_closed_set() -> None:
     assert reasons.INPUT_NAME_MISSING in reasons.ALL_REASON_CODES
     assert reasons.EXECUTOR_CRASH in reasons.ALL_REASON_CODES
-    assert len(reasons.ALL_REASON_CODES) == 22
+    assert len(reasons.ALL_REASON_CODES) == 28
 
 
 def test_reason_categories_and_retryability() -> None:
@@ -161,3 +168,38 @@ def test_reason_categories_and_retryability() -> None:
     assert reasons.category_of(reasons.TOOL_ERROR) == "transient"
     assert reasons.category_of(reasons.EXECUTOR_CRASH) == "agent-terminal"
     assert reasons.category_of("NOT_A_CODE") is None
+
+
+@pytest.mark.parametrize("country", [None, "", "XX", "Narnia"])
+def test_auto_never_assumes_country(country) -> None:
+    result = decide("Acme", country, [_scored("L1", "Acme", 1.0, jurisdiction="US")])
+    assert result.verdict == VERDICT_MULTI
+    assert result.reason_code == reasons.EVIDENCE_INCOMPLETE
+
+
+@pytest.mark.parametrize("field,value", [("lei", "BAD"), ("jurisdiction", None), ("status", "INACTIVE"), ("verified", False), ("name", "")])
+def test_auto_requires_complete_verified_candidate(field, value) -> None:
+    top = _scored("L1", "Acme", 1.0, jurisdiction="US")
+    top = replace(top, candidate=replace(top.candidate, **{field: value}))
+    assert decide("Acme", "US", [top]).verdict != VERDICT_AUTO
+
+
+def test_unique_candidate_is_required_even_with_large_gap() -> None:
+    candidates = [_scored("L1", "Acme", 1.0, jurisdiction="US"), _scored("L2", "Other", 0.5, jurisdiction="US")]
+    result = decide("Acme", "US", candidates)
+    assert result.reason_code == reasons.MULTIPLE_CANDIDATES
+    assert result.score_gap == 0.5
+
+
+def test_source_quality_and_identification_gate() -> None:
+    candidates = [_scored("L1", "Acme", 1.0, jurisdiction="US")]
+    assert decide("Acme", "US", candidates, data_available=False).reason_code == reasons.DATA_SOURCE_UNAVAILABLE
+    assert decide("Acme", "US", candidates, data_quality_valid=False).reason_code == reasons.DATA_QUALITY_CONFLICT
+    assert decide("Acme", "US", candidates, raw_lei="5493001KJTIIGC8Y1R12").reason_code == reasons.DATA_QUALITY_CONFLICT
+
+
+@pytest.mark.parametrize("score,expected", [(0.7499, "UNABLE"), (0.75, "MULTI"), (0.9199, "MULTI"), (0.92, "AUTO")])
+def test_threshold_boundaries(score, expected) -> None:
+    result = decide("Acme", "US", [_scored("L1", "Acme", score, jurisdiction="US")])
+    assert result.verdict == expected
+    assert result.reason_code in reasons.ALL_REASON_CODES

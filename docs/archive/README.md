@@ -17,7 +17,7 @@
 
 | 归档文档 | 原位置及当前入口 | 保存内容 |
 |---|---|---|
-| [需求输入](./2026-12-05-before-rebaseline/requirements.md) | [docs/requirements.md](../requirements.md) | v5.2 范围、FR 编号、业务定义、约束与完成目标 |
+| [需求输入](./2026-12-05-before-rebaseline/requirements.md) | [当前变更](../../openspec/changes/establish-verify-specifications/proposal.md) | v5.2 范围、FR 编号、业务定义、约束与完成目标 |
 | [阶段路线图](./2026-12-05-before-rebaseline/PLAN.md) | [docs/PLAN.md](../PLAN.md) | v2.0 的 S1—S9 顺序、阶段出口、门禁与回滚点 |
 | [测试与验收方案](./2026-12-05-before-rebaseline/engineering/TESTING.md) | [docs/engineering/TESTING.md](../engineering/TESTING.md) | 初始验收覆盖、失败注入、红线用例及检查方法 |
 | [需求与证据追溯](./2026-12-05-before-rebaseline/engineering/TRACEABILITY.md) | [docs/engineering/TRACEABILITY.md](../engineering/TRACEABILITY.md) | 原需求编号、历史设计编号及待补证据映射 |
@@ -28,7 +28,7 @@
 ## 3. 使用与维护
 
 - 查当前要求从文档总索引进入；查旧版来源从本索引进入。不得把归档正文中的“当前”“未开始”或候选命令当成最新状态或执行授权。
-- 本次采用重写前快照方式，原路径仍保留当前入口，避免新版本尚未建立时产生断链；后续重写在原路径进行，不同时维护归档副本。
+- 本次采用重写前快照方式；当前有效内容已迁移到 OpenSpec 与重构后的工程文档，原需求路径不再保留。
 - 后续调整需求或任务安排时，在当前追溯文档记录原编号的保留、调整、合并或待确认关系；归档本身不批准范围变更。
 - 已有目录与索引仅用于本次获准的历史留存；不主动新增批次、层级或模板。后续如用户明确要求继续归档，再确认范围和存放方式，不覆盖已有历史内容。
 - 恢复文档时按表中原位置逐项核对差异；排除归档说明和迁移链接调整，不覆盖用户后续改动，不重置整个工作区。

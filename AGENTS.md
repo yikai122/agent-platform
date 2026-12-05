@@ -1,17 +1,16 @@
 # Agent 协作入口
 
 > 本文件只规定研发助手的权限与行为边界，不规定业务 Agent 的实现方式。
-> 文档入口：[docs/README](docs/README.md)；研发流程：[WORKFLOW](docs/engineering/WORKFLOW.md)；验收方法：[TESTING](docs/engineering/TESTING.md)。
+> 文档入口：[docs/README](docs/README.md)；外部参考：[docs/external](docs/external/README.md)；研发流程：[WORKFLOW](docs/engineering/WORKFLOW.md)；验收方法：[TESTING](docs/engineering/TESTING.md)。
 
 ## 1. 当前起点与阅读顺序
 
 工程文档按“刚收到需求、尚未开始业务开发”建立。该起点不代表已经审计仓库中的代码，也不授权删除或重置已有实现。
 
 1. 先读用户当次要求，确认允许读取和修改的范围；本轮文档建设不读取代码。
-2. 读文档索引、需求输入和 PLAN 对应阶段。
-3. 读相关 OpenSpec 当前规格与活动变更，再读需要的设计参考。
-4. 进入经批准的代码任务后，再查 [SKILL](SKILL.md) 的脚手架用法与可复用组件。
-5. `docs/interview/` 禁止读取、引用、修改、删除或移动，也不得在代码或文档中链接。
+2. 读文档索引、PLAN 对应阶段、相关 OpenSpec 当前规格与活动变更，再读需要的设计参考。
+3. 进入经批准的代码任务后，再查 [SKILL](SKILL.md) 的脚手架用法与可复用组件。
+4. `docs/interview/` 禁止读取、引用、修改、删除或移动，也不得在代码或文档中链接。
 
 开工前检查 Git 状态，保留用户已有暂存与未暂存改动。不得以“从头开始”为由清空工作区、改写历史或推断业务已完成。
 
@@ -20,15 +19,14 @@
 | 内容 | 依据 |
 |---|---|
 | 当次目标、范围和授权 | 用户当次明确指令 |
-| 产品需求输入与范围约束 | [requirements](docs/requirements.md) |
+| 产品行为与本次行为增量 | `openspec/specs/` 与经批准的 `openspec/changes/<name>/specs/`；不维护独立需求正文 |
 | 阶段顺序与出口 | [PLAN](docs/PLAN.md) |
-| 当前行为与本次行为增量 | `openspec/specs/` 与经批准的 `openspec/changes/<name>/specs/` |
 | 本次方案与实施步骤 | 对应变更的 `design.md`、`tasks.md` |
 | 系统架构与决策 | 记录在对应 OpenSpec 变更的 `design.md` 中，不主动另建架构或 ADR 目录 |
 | 研发流程、测试、运行与证据 | [WORKFLOW](docs/engineering/WORKFLOW.md)、[TESTING](docs/engineering/TESTING.md)、[RUNBOOK](docs/engineering/RUNBOOK.md)、[TRACEABILITY](docs/engineering/TRACEABILITY.md) |
 
 - 不以任务清单覆盖规格，不以实现现状覆盖需求，不以路线图替代行为契约。
-- 需求输入与参考方案有冲突时，在提案中列明并确认，不能默默折中。
+- 用户要求、规格与参考方案有冲突时，在提案中列明并确认，不能默默折中。
 - 生成 proposal/design/tasks 不是批准；L2 的明确授权优先于工具显示的“可实施”状态。
 - SKILL 是脚手架参考，不覆盖本文件。插件使用自动发现机制，不按其通用示例修改核心路由注册。
 
@@ -92,6 +90,6 @@ L2 方案必须覆盖改动、影响、兼容性、迁移/回滚和验证。编�
 
 ## 8. 文档维护
 
-一个事实只维护一处。详细行为进入 OpenSpec 后，需求输入只保留来源，不同步复制完整行为；架构参考不承担实现进度。
+一个事实只维护一处。详细行为只进入 OpenSpec 主规格或活动变更的 delta specs；工程文档不复制需求正文，架构参考不承担实现进度。外部参考资料统一从本文件顶部入口进入，不作为需求、审批或验收依据。
 
 不从代码自动生成并批准需求。需求或方案调整先更新活动变更，必要时取得批准，再实施；交付后同步主规格并归档。新增文档必须说明替代关系或不可由现有产物承担的用途。

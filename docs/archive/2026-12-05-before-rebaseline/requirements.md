@@ -1,7 +1,7 @@
 # 项目需求输入（v5.2 基线）
 
 > 归档快照（2026-12-05）：仅保留重编排前的历史文本，不作为当前实施依据。正文中的状态与命令仅代表归档时记录。
-> [归档索引](../README.md) · [当前入口](../../requirements.md)
+> [归档索引](../README.md) · [当前变更](../../../openspec/changes/establish-verify-specifications/proposal.md)
 
 > 状态说明：本文作为刚接到需求时的来源材料，保留原有业务范围、约束与验收目标，不代表已完成规格化、方案批准或功能实现。
 > 从需求开始的研发流程见 [WORKFLOW](../../engineering/WORKFLOW.md)。详细行为通过 OpenSpec 活动变更澄清并批准，交付后同步到主规格；本文不再跟随实现维护第二份当前行为副本。

@@ -1,21 +1,34 @@
 # 参与开发
 
-本项目基于 FastapiAdmin 脚手架开发实体核验能力。当前工程起点是需求澄清与文档建设，不从已有代码或旧任务推断完成状态。
+本项目基于 FastapiAdmin 脚手架开发实体核验能力。工程采用 OpenSpec 原生 `spec-driven`，当前文档起点不代表已经审计代码或继承旧任务进度。
 
 ## 开始前
 
-1. 阅读 [文档索引](docs/README.md)、[需求输入](docs/requirements.md) 与 [阶段路线图](docs/PLAN.md)。
-2. 按 [WORKFLOW](docs/engineering/WORKFLOW.md) 使用 OpenSpec 原生流程；检查当前规格和活动变更，避免重复工作。
+1. 阅读 [文档索引](docs/README.md)、[阶段路线图](docs/PLAN.md) 和 [研发流程](docs/engineering/WORKFLOW.md)。
+2. 检查 `openspec/specs/` 的当前规格与 `openspec/changes/` 的活动变更，避免重复工作。
 3. 明确本次目标、非目标、允许/禁止范围、验收和回滚；权限遵循 [AGENTS](AGENTS.md)。
-4. 本轮仅建设文档，不读取业务代码。开始实际开发需另有明确任务授权。
+4. 代码检查、测试、数据库初始化或服务启动以当次任务授权为边界。
+
+工程不维护独立需求正文。产品行为只进入 OpenSpec 主规格或活动变更的 delta specs；工程文档只承担索引、路线、流程、测试、追溯和运行职责。
 
 ## 一项变更
 
-- 用原生 proposal、specs、design、tasks 完成澄清与方案确认，不另填任务卡。
-- 规格写可观察行为，tasks 写实施步骤；先批准后 apply，L2 须有当次明确实施授权。
+- 使用原生 proposal、specs、design、tasks 完成澄清与方案确认，不另填任务卡。
+- 规格写可观察 Requirement 与 Scenario，tasks 写实施步骤；先批准后 apply，L2 须有当次明确实施授权。
 - 一个 change 对应一个可独立验收的 PR；大需求按可交付切片拆分，不按目录数量拆分。
 - 实施、测试、独立审查与对账通过后，同步主规格并归档；不把“已生成文档”当成“已完成开发”。
-- 工具接入及操作命令统一见 [WORKFLOW §5](docs/engineering/WORKFLOW.md#5-工具接入与可复制命令)。
+- 当前追溯使用 `capability → Requirement → Scenario`，不使用旧需求编号作为主键。
+- 工具接入与日常命令见 [WORKFLOW §5](docs/engineering/WORKFLOW.md#5-工具接入与日常命令)。
+
+## 文档维护
+
+- 一个事实只维护一处，其他文档链接到真源，不复制需求正文。
+- 需求或行为变化先进入 OpenSpec 活动变更；批准后再实施。
+- 主规格只维护已同步的当前行为，活动变更只承载本次增量。
+- 工程外部参考仅从 [外部参考目录](docs/external/README.md) 进入，不作为需求、审批或验收依据。
+- 不新增平行任务卡、模板库、ADR 目录或自研变更生命周期。
+- 文档检查、OpenSpec validate、实现验收和上线是不同结论，不互相代替。
+- `docs/interview/` 禁止读取、引用、修改、删除或移动，也不得在代码或文档中链接。
 
 ## 环境与验证
 
@@ -23,13 +36,13 @@
 
 不得为验证临时修改 Docker、脚手架核心或依赖锁文件；不要直接照搬上游安装、迁移、启动命令。缺环境先报告，由维护者批准对应操作。
 
-业务规格初始为空，业务测试未执行。进入实现阶段后，在该 change 中记录真实环境、命令和输出；不在贡献指南中编造跑通记录。
+进入实现阶段后，在对应 change 或 PR 中记录真实环境、命令、退出码、关键输出和未覆盖项；不在贡献指南中编造跑通记录。
 
 ## Git 与 PR
 
 - 修改前检查 Git 状态，保留已有工作；不自动暂存、提交、推送或切换分支。
 - 提交信息遵循 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/)：`feat|fix|docs|refactor|test|chore|perf|build|ci(scope): 描述`。
-- 使用 [PR 模板](.github/PULL_REQUEST_TEMPLATE.md) 链接 change、规格、验证输出、独立审查、风险与回滚。
+- 使用 [PR 模板](.github/PULL_REQUEST_TEMPLATE.md) 链接 change、capability/Requirement/Scenario、验证输出、独立审查、风险与回滚。
 - PR 目标分支由维护者确认，不默认向上游或某个固定分支提交。
 - 不绕过 Git hooks，不为通过检查修改无关文件或放宽有效断言。
 

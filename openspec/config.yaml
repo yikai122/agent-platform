@@ -3,9 +3,9 @@ schema: spec-driven
 context: |
   文档使用中文；保留 OpenSpec 结构标题与 SHALL/MUST 等原生关键字。
   先读 AGENTS.md、docs/README.md 和 docs/engineering/WORKFLOW.md。
-  需求输入来自 docs/requirements.md，阶段顺序见 docs/PLAN.md。
-  当前按刚收到需求、尚未开始业务开发组织；本轮仅处理文档，不读取业务代码。
-  后续读取或实施代码以用户当次任务授权为准，不从已有文件推断完成状态。
+  需求与行为契约以 openspec/specs/ 的当前规格和 openspec/changes/<name>/specs/ 的已批准增量为准；不维护独立需求正文。
+  阶段顺序见 docs/PLAN.md；工程外部参考仅从 docs/external/README.md 访问。
+  读取或实施代码以用户当次任务授权为准，不从已有文件推断完成状态。
   方案与任务使用对应变更的 design.md 和 tasks.md，不主动另建独立设计或任务目录。
   文件目录、命名、模板及产物依赖沿用内置 spec-driven，不自定义 schema 或扩展文档层级。
   主规格只维护已同步的当前行为，活动变更承载本次增量；不复制第二份真源。

@@ -1,60 +1,38 @@
-# 参与贡献 🎉
+# 参与开发
 
-欢迎任何形式的贡献 —— 代码、文档、Bug 反馈、功能建议。
+本项目基于 FastapiAdmin 脚手架开发实体核验能力。当前工程起点是需求澄清与文档建设，不从已有代码或旧任务推断完成状态。
 
-## 快速链接
+## 开始前
 
-- 📖 **项目文档**: [service.fastapiadmin.com](https://service.fastapiadmin.com/)
-- 🐛 **反馈 Bug**: [GitHub Issues](https://github.com/fastapiadmin/FastapiAdmin/issues) | [Gitee Issues](https://gitee.com/fastapiadmin/FastapiAdmin/issues)
-- 💡 **功能建议**: 先提 Issue 讨论，再动手写代码
-- 📝 **开发规范**: [代码风格指南](https://service.fastapiadmin.com/guide/guidelines)
-- 🎨 **UI 规范（强制）**: [docs/DESIGN-SPEC.md](./docs/DESIGN-SPEC.md)
-- 💬 **社区交流**: 见上游 [FastapiAdmin](https://github.com/fastapiadmin/FastapiAdmin)
+1. 阅读 [文档索引](docs/README.md)、[需求输入](docs/requirements.md) 与 [阶段路线图](docs/PLAN.md)。
+2. 按 [WORKFLOW](docs/engineering/WORKFLOW.md) 使用 OpenSpec 原生流程；检查当前规格和活动变更，避免重复工作。
+3. 明确本次目标、非目标、允许/禁止范围、验收和回滚；权限遵循 [AGENTS](AGENTS.md)。
+4. 本轮仅建设文档，不读取业务代码。开始实际开发需另有明确任务授权。
 
-## 开始之前
+## 一项变更
 
-1. 先搜索现有 [Issues](https://github.com/fastapiadmin/FastapiAdmin/issues)，避免重复提交
-2. 较大改动建议先开 Issue 讨论方案
-3. 遵循 [提交信息规范](https://service.fastapiadmin.com/guide/guidelines)
+- 用原生 proposal、specs、design、tasks 完成澄清与方案确认，不另填任务卡。
+- 规格写可观察行为，tasks 写实施步骤；先批准后 apply，L2 须有当次明确实施授权。
+- 一个 change 对应一个可独立验收的 PR；大需求按可交付切片拆分，不按目录数量拆分。
+- 实施、测试、独立审查与对账通过后，同步主规格并归档；不把“已生成文档”当成“已完成开发”。
+- 工具接入及操作命令统一见 [WORKFLOW §5](docs/engineering/WORKFLOW.md#5-工具接入与可复制命令)。
 
-## 本项目协作约定
+## 环境与验证
 
-本项目在 FastapiAdmin 脚手架上以插件方式开发，除上游规则外还需遵守：
+项目环境、测试命令与适用条件见 [TESTING §3](docs/engineering/TESTING.md#3-环境与检查命令)。脚手架用法参考 [SKILL](SKILL.md)，但不能覆盖项目授权和安全边界。
 
-- **先任务卡**：按 [TASK-CARD.md](./docs/engineering/TASK-CARD.md) 填满 6 项后再开工；模型、迁移、接口签名、依赖、CI、Docker 属 L2，先给方案并确认。
-- **提交信息**：遵循 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/)：`feat|fix|docs|refactor|test|chore|perf|build|ci(scope): 描述`。
-- **验收命令**：与 [TESTING.md §3](./docs/engineering/TESTING.md) 一致。
-  - 后端：`cd backend; uv run ruff check app/plugin/module_verify/; uv run pytest -q`
-  - 前端：`cd frontend/web; pnpm type-check; pnpm test; pnpm build:prod`
-  - 迁移：`uv run main.py revision` / `upgrade`，并验证 `downgrade -1`
-- **文档真源**：优先级看 PLAN，需求看 SRS，契约看 HLD/LLD，用例看 TEST；不新增第二份计划或规范。
-- **脚手架边界**：保留上游默认行为；修改 `app/core/`、认证、RBAC、调度、`app/modules/ai` 前必须先确认。
+不得为验证临时修改 Docker、脚手架核心或依赖锁文件；不要直接照搬上游安装、迁移、启动命令。缺环境先报告，由维护者批准对应操作。
 
-## 本地开发环境
+业务规格初始为空，业务测试未执行。进入实现阶段后，在该 change 中记录真实环境、命令和输出；不在贡献指南中编造跑通记录。
 
-```bash
-# 后端
-cd backend && uv sync && uv run main.py run --env=dev
+## Git 与 PR
 
-# 前端
-cd frontend/web && pnpm install && pnpm run dev
+- 修改前检查 Git 状态，保留已有工作；不自动暂存、提交、推送或切换分支。
+- 提交信息遵循 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/)：`feat|fix|docs|refactor|test|chore|perf|build|ci(scope): 描述`。
+- 使用 [PR 模板](.github/PULL_REQUEST_TEMPLATE.md) 链接 change、规格、验证输出、独立审查、风险与回滚。
+- PR 目标分支由维护者确认，不默认向上游或某个固定分支提交。
+- 不绕过 Git hooks，不为通过检查修改无关文件或放宽有效断言。
 
-# 小程序（uni-app，微信开发者工具导入 dist/dev/mp-weixin）
-cd frontend/app && pnpm install && pnpm dev:mp-weixin
-```
+## 许可与来源
 
-## Pull Request 流程
-
-1. Fork 仓库，创建功能分支（`feature/xxx` 或 `bugfix/xxx`）
-2. 完成修改，使用约定式提交信息
-3. 运行检查：`ruff check`（后端）/ `pnpm lint`（前端）
-4. 提交 PR 到 **`dev`** 分支
-5. 等待审核 —— 我们会尽快回复
-
-## 贡献者协议
-
-提交贡献即表示你同意将代码以项目的 [MIT 协议](./LICENSE) 开源。
-
----
-
-**每一点贡献都很重要 —— 从修复错别字到开发新功能。感谢！❤️**
+项目许可见 [LICENSE](LICENSE)。引用开源工程经验应注明来源；引入外部代码须先确认许可证和兼容性，不能把上游社区入口当成本项目的贡献入口。

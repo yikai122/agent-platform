@@ -1,0 +1,27 @@
+schema: spec-driven
+
+context: |
+  文档使用中文；保留 OpenSpec 结构标题与 SHALL/MUST 等原生关键字。
+  先读 AGENTS.md、docs/README.md 和 docs/engineering/WORKFLOW.md。
+  需求输入来自 docs/requirements.md，阶段顺序见 docs/PLAN.md。
+  当前按刚收到需求、尚未开始业务开发组织；本轮仅处理文档，不读取业务代码。
+  后续读取或实施代码以用户当次任务授权为准，不从已有文件推断完成状态。
+  docs/design/ 是方案输入，不自动构成当次实施批准。
+  主规格只维护已同步的当前行为，活动变更承载本次增量；不复制第二份真源。
+  测试与证据方法见 docs/engineering/TESTING.md 和 TRACEABILITY.md。
+  本配置只为原生工作流提供上下文与产物规则，不提供自动审批或强制门禁。
+
+rules:
+  proposal:
+    - 写明需求来源、目标、非目标、受影响能力、允许/禁止改动范围与授权级别。
+    - 区分用户已确认事实、假设与未决问题；未知项不得编成既成事实。
+  specs:
+    - 每个 Requirement 描述可观察行为并包含 SHALL 或 MUST；至少有一个 Scenario。
+    - 按 ADDED、MODIFIED、REMOVED 等原生分类表达增量，不将任务步骤写成需求。
+    - 只纳入本次批准范围，不从代码现状自动生成并批准业务需求。
+  design:
+    - 写明方案、替代方案、影响面、兼容性、风险、回滚及未决问题；复核已有设计的适用性。
+    - L2 未获当次明确批准前不得进入实施；文档生成完毕不是批准。
+  tasks:
+    - 使用原生编号复选框，拆成可验收的小步，包含测试、独立审查、对账与交付。
+    - 记录工作目录、验收命令、通过条件；未执行不能勾选，未覆盖必须说明。

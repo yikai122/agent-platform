@@ -32,31 +32,38 @@
 
 ## 当前状态
 
-当前已完成 **v5.2 文档范围定义**，工程实现尚未据此完成。
+工程文档按“刚收到需求、尚未开始业务开发”建立，采用 OpenSpec 原生 `spec-driven` 流程。已有业务文档保留为需求与方案输入，不继承旧任务进度。
 
-- 网站、Web API 和部署能力仍属于待实现项；
-- 运行证据状态以 [TRACEABILITY.md](docs/engineering/TRACEABILITY.md) 为准；
-- 不得把文档存在表述为功能已上线。
+- `openspec/specs/` 初始无业务规格，`openspec/changes/` 尚无活动变更或归档记录；
+- 阶段状态见 [PLAN](docs/PLAN.md)，验收证据见 [TRACEABILITY](docs/engineering/TRACEABILITY.md)；
+- 本轮没有读取业务代码，以上是开发组织起点，不是代码现状审计，不代表功能已上线。
+
+## 公网演示与源码
+
+- 公网演示地址：发布时补充；
+- Git 仓库地址：提供后补充；
+- 演示账号：通过私密方式单独发放，不在公开文档中写死通用密码；
+- 公网游客仅查看项目介绍、预置样例说明和公开摘要，不开放管理后台、原始数据、完整留出集真值、日志或凭证；
+- 暴露边界以 [演示网站与复跑设计](docs/design/07-demo-and-repro.md) 为准。
 
 ## 快速开始
 
 按以下顺序阅读和推进：
 
-1. 阅读 [需求摘要](docs/requirements-summary.md)；
-2. 阅读 [架构速览](docs/architecture.md)；
-3. 按 [实施计划](docs/PLAN.md) 准备数据、样本与基线；
-4. 按 [输入输出与 Web 契约](docs/design/06-io-contracts.md) 实现运行入口；
-5. 按 [Agent 运行时设计](docs/design/03-agent-runtime.md) 实现最小 Agent；
-6. 按 [评测设计](docs/design/05-evaluation-and-iteration.md) 生成对照报告；
-7. 按 [演示网站设计](docs/design/07-demo-and-repro.md) 实现面试官自助测试；
-8. 按 [运行手册](docs/engineering/RUNBOOK.md) 复跑实验、部署和回滚。
+1. 阅读 [研发流程](docs/engineering/WORKFLOW.md) 和 [AI 协作边界](AGENTS.md)；
+2. 从 [需求输入](docs/requirements.md) 澄清问题、范围、成功标准和未知项；
+3. 按 [阶段路线图](docs/PLAN.md) 选择首个可独立验收的需求切片；
+4. 使用 OpenSpec 生成 proposal、增量 specs、design、tasks，确认后再 apply；
+5. 实施后完成 [测试验收](docs/engineering/TESTING.md)、独立审查和规格对账；
+6. 同步主规格并归档，按实际证据更新 [追溯记录](docs/engineering/TRACEABILITY.md) 和 [运行手册](docs/engineering/RUNBOOK.md)。
 
 具体命令以实现后的脚本为准；当前文档不承诺尚未实现的命令。
 
 ## 文档入口
 
 - [文档索引与唯一真源](docs/README.md)
-- [需求规格说明书](docs/requirements.md)
+- [需求输入](docs/requirements.md)
+- [OpenSpec 原生研发流程](docs/engineering/WORKFLOW.md)
 - [需求摘要](docs/requirements-summary.md)
 - [架构速览](docs/architecture.md)
 - [设计文档索引](docs/design/README.md)
@@ -92,4 +99,4 @@
 - 部署复用现有 Nginx、后端服务和 `deploy.sh`；
 - 不另起项目，不修改脚手架核心。
 
-涉及代码、数据库迁移、依赖、CI、Docker 或 `deploy.sh` 的实施需另开任务，并按 L2 规则确认影响面。
+进入代码开发需明确的变更任务；涉及数据库迁移、依赖、CI、Docker 或 `deploy.sh` 等 L2 项时，先确认影响面并取得当次实施批准。

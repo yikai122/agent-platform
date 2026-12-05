@@ -45,6 +45,8 @@ node_modules
 
 backend/logs
 backend/*.db
+# GLEIF 参考数据快照与本地索引（大文件，不入库）
+backend/data/gleif/
 # 用户上传目录，禁止入库
 backend/static/upload/
 backend/env/.env.dev

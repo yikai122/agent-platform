@@ -136,3 +136,34 @@ class VerifyDecisionModel(ModelMixin):
             Index("ix_verify_decision_created_deleted", "created_time", "is_deleted"),
             Index("ix_verify_decision_row", "row_id"),
         )
+
+
+class VerifyDatasetModel(ModelMixin):
+    """数据清单：参考数据快照的来源、版本、校验和与真值证据。"""
+
+    __tablename__ = "verify_dataset"
+
+    dataset_id: Mapped[str] = mapped_column(String(64), nullable=False, comment="数据集ID")
+    name: Mapped[str] = mapped_column(String(255), nullable=False, comment="数据集名称")
+    source: Mapped[str] = mapped_column(String(32), nullable=False, comment="数据来源")
+    version: Mapped[str] = mapped_column(String(64), nullable=False, comment="数据版本")
+    snapshot_path: Mapped[str | None] = mapped_column(String(512), nullable=True, comment="快照路径")
+    checksum: Mapped[str | None] = mapped_column(String(80), nullable=True, comment="快照校验和")
+    record_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, comment="快照记录数")
+    indexed_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, comment="入索引记录数")
+    jurisdictions: Mapped[list[str] | None] = mapped_column(JSONType, nullable=True, comment="辖区裁剪范围")
+    truth_source: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="真值来源")
+    labeler: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="标注人")
+    reviewer: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="复核人")
+    license: Mapped[str | None] = mapped_column(String(32), nullable=True, comment="数据许可")
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="active", comment="状态")
+
+    @declared_attr.directive
+    def __table_args__(cls) -> tuple:
+        # 含 status 列：保留 ModelMixin 的两条联合索引，并追加数据集唯一约束
+        return (
+            Index("ix_verify_dataset_status_deleted", "status", "is_deleted"),
+            Index("ix_verify_dataset_created_deleted", "created_time", "is_deleted"),
+            Index("uq_verify_dataset_dataset_id", "dataset_id", unique=True),
+        )
+

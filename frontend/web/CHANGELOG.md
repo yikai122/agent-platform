@@ -639,7 +639,7 @@ This project follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.
 
 ## Contributing
 
-If you want to contribute to the project, please check [CONTRIBUTING.md](./CONTRIBUTING.md).
+If you want to contribute to the project, please check [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## License
 

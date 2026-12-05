@@ -961,5 +961,158 @@
     "pageError": "Sorry, the page you visited does not exist.",
     "networkError": "Sorry, the server reported an error.",
     "returnToHome": "Return to home"
+  },
+  "verify": {
+    "title": "Entity verification demo",
+    "home": {
+      "problem": "Problem: match company names to authoritative entity records and surface names that cannot be confirmed automatically.",
+      "data": "Data: versioned reference snapshots, read-only queries, reference data is never modified.",
+      "baseline": "Baseline: deterministic rules first produce an AUTO / MULTI / UNABLE verdict with a reason code.",
+      "agent": "Agent: only when the baseline cannot decide, extra evidence is gathered within restricted tools and budget.",
+      "evaluation": "Evaluation: same-set comparison of baseline and agent gains, regressions and badcase closure.",
+      "boundary": "Boundary: single input only; no bulk upload, arbitrary tool calls or model configuration.",
+      "guide": "Pick a preset sample, or submit a single custom name to start."
+    },
+    "action": {
+      "submit": "Submit verification",
+      "sample": "Preset sample",
+      "custom": "Single input",
+      "evaluation": "View evaluation",
+      "detail": "Detail",
+      "retry": "Retry",
+      "replay": "Static replay",
+      "refresh": "Refresh"
+    },
+    "search": {
+      "status": "Run status",
+      "statusPlaceholder": "Select status"
+    },
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "completed": "Completed",
+      "failed": "Failed",
+      "unknown": "Unknown status"
+    },
+    "verdict": {
+      "AUTO": "AUTO",
+      "MULTI": "MULTI",
+      "UNABLE": "UNABLE",
+      "unknown": "Undecided"
+    },
+    "field": {
+      "runId": "Run id",
+      "traceId": "Trace id",
+      "input": "Input",
+      "name": "Name",
+      "country": "Jurisdiction",
+      "lei": "LEI",
+      "status": "Status",
+      "verdict": "Current verdict",
+      "reason": "Reason code",
+      "createdTime": "Created at",
+      "finishedAt": "Finished at",
+      "result": "Result",
+      "baseline": "System verdict",
+      "final": "Final verdict",
+      "score": "Score",
+      "scoreGap": "Score gap",
+      "matchedName": "Matched name",
+      "matchedJurisdiction": "Matched jurisdiction",
+      "candidateSource": "Candidate source",
+      "candidates": "Candidate evidence",
+      "versions": "Key versions",
+      "usage": "Usage",
+      "modelCalls": "Model calls",
+      "toolCalls": "Tool calls",
+      "tokens": "Tokens",
+      "cost": "Cost",
+      "elapsed": "Elapsed",
+      "termination": "Termination reason",
+      "agentUsed": "Agent assisted",
+      "synthetic": "Synthetic data",
+      "step": "Step",
+      "phase": "Phase",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "trace": {
+      "title": "Execution trace",
+      "empty": "No trace for this run",
+      "replayTitle": "Static replay",
+      "consistent": "Replay is consistent",
+      "inconsistent": "Replay diverged",
+      "incomplete": "Trace is incomplete, replay unavailable",
+      "externalCalls": "External calls",
+      "businessWrites": "Business writes",
+      "missing": "Missing fields",
+      "differences": "Differences",
+      "reason": "Reason"
+    },
+    "review": {
+      "title": "Manual review",
+      "current": "Effective verdict",
+      "history": "Review history",
+      "none": "No manual review yet",
+      "from": "From",
+      "operator": "Operator",
+      "reason": "Reason",
+      "evidence": "Evidence",
+      "time": "Reviewed at",
+      "revision": "Review revision",
+      "submit": "Submit review",
+      "verdictPlaceholder": "Select verdict",
+      "reasonPlaceholder": "Why the verdict changes",
+      "evidencePlaceholder": "Evidence reference",
+      "leiPlaceholder": "LEI is required for AUTO"
+    },
+    "evaluation": {
+      "title": "Evaluation and badcases",
+      "empty": "No versioned evaluation report yet",
+      "reportId": "Report id",
+      "version": "Report version",
+      "createdTime": "Generated at",
+      "view": "View report"
+    },
+    "empty": {
+      "list": "No verification runs yet",
+      "listGuide": "Pick a preset sample or submit a single custom name to start.",
+      "candidates": "No candidate evidence"
+    },
+    "error": {
+      "loadFailed": "Load failed",
+      "retry": "Retry",
+      "runFailed": "Run failed"
+    },
+    "permission": {
+      "noCreate": "This account cannot create verification runs.",
+      "noReview": "This account cannot submit manual reviews.",
+      "noEvaluation": "This account cannot view evaluations.",
+      "noTrace": "This account cannot view traces."
+    },
+    "validation": {
+      "mixedInput": "Preset sample and custom input are mutually exclusive",
+      "nameRequired": "Name is required",
+      "nameTooLong": "Name must be at most 255 characters",
+      "countryTooLong": "Jurisdiction must be at most 64 characters",
+      "leiInvalid": "LEI format is invalid",
+      "verdictRequired": "Select a verdict",
+      "reasonRequired": "Reason is required",
+      "reasonTooLong": "Reason must be at most 255 characters",
+      "evidenceRequired": "Evidence is required",
+      "evidenceTooLong": "Evidence must be at most 255 characters",
+      "leiRequiredForAuto": "AUTO verdict requires an LEI"
+    },
+    "submit": {
+      "title": "Submit verification",
+      "sampleLabel": "Preset sample",
+      "sampleHint": "Preset samples run through the real backend chain, identical to custom input.",
+      "customHint": "Single input only; no bulk upload, arbitrary tool calls or model configuration.",
+      "namePlaceholder": "Company name (required)",
+      "countryPlaceholder": "Country or region (optional)",
+      "leiPlaceholder": "LEI (optional, 20 characters)",
+      "success": "Verification run created",
+      "confirm": "Submit"
+    }
   }
 }

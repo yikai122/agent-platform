@@ -52,8 +52,8 @@
 
 - [x] 8.1 更新已批准的proposal/design/tasks与接口、原因码规格，登记成熟工程来源；验证：OpenSpec strict通过，无原生格式改造。
 - [x] 8.2 重写参考快照质量检查和只读查询，保留原快照；验证：缺字段、重复/冲突、校验失败阻断发布，摄取回归通过。
-- [ ] 8.3 重写纯函数规则与完整结果契约；验证：全部AUTO门槛及原因码边界通过，内核无I/O。
-- [ ] 8.4 追加模型、预算/评测持久化及核验菜单迁移；验证：隔离库升级/降级、保留旧数据、无模型漂移。
+- [x] 8.3 重写纯函数规则与完整结果契约；验证：全部AUTO门槛及原因码边界通过，内核无I/O。
+- [x] 8.4 追加模型、预算/评测持久化及核验菜单迁移；验证：隔离库升级/降级、保留旧数据、无模型漂移，并发唯一性以唯一索引实现且可按名降级。
 
 ## 9. 异步作业与受控模型
 
@@ -76,7 +76,7 @@
 
 ## 12. 核验Web
 
-- [ ] 12.1 重写API、首页/单条输入与作业列表；验证：旧上传入口消失、五态、鉴权、幂等及前后端契约测试通过。
+- [x] 12.1 重写API、首页/单条输入与作业列表；验证：旧上传入口消失、五态、鉴权、幂等及前后端契约测试通过。
 - [ ] 12.2 实现结果/Trace/人工记录/评测和badcase展示；验证：字段与报告一致、原判可见、词条和权限一致。
 - [ ] 12.3 实现安全轮询与窄屏；验证：KeepAlive停用取消、激活恢复、终态停止、乱序响应及浏览器交互通过。
 
@@ -100,6 +100,11 @@
 
 - 用户已明确批准执行主核验闭环重写并配置主模型；旧上传不留兼容层，未授权清库、改历史迁移或部署。
 - 8.1：仓库根目录执行 `openspec validate establish-verify-specifications --strict --no-interactive`，退出码0，输出变更有效。仅证明产物结构，不代表代码验收。
+- 12.1：重写 `frontend/web/src/api/module_verify/index.ts` 为运行资源契约（`createRun`/`listRuns`/`getRun`/`retryRun`/`getTrace`/`replayRun`/`listReviews`/`createReview`/`listSamples`/`listEvaluations`/`getEvaluation`），旧 `ping`/`createJob`/`getJobList`/`getJobDetail`/`getRowList` 与 `FormData` 上传全部移除；重写 `frontend/web/src/views/module_verify/list/index.vue`（演示首页说明区块 + 预置样例与单条自定义输入二选一提交 + 运行列表 + 详情）；新增 `views/module_verify/list/verify-view.ts`（纯函数：状态/结论元数据、LEI MOD97、格式化、输入与改判校验、严格载荷构造）、`views/module_verify/list/use-run-polling.ts`（轮询控制器）与三个 spec；`zh.json`/`en.json` 新增 `verify` 词条块（各 153 行，键结构一致）。命令与结果：`pnpm --dir frontend/web ts:check` 退出码0；`pnpm --dir frontend/web test` 退出码0，`18 passed (18)` / `126 passed (126)`（原 15 文件 96 项 + 新增 3 文件 30 项）；`pnpm --dir frontend/web build` 退出码0。契约测试断言：旧接口已不存在、创建只发送严格 JSON（样例仅 `sample_id`，自定义不发送空可选字段）、列表带分页与状态过滤、详情/Trace/回放/重试/改判按 `run_id` 寻址。鉴权：页面 `v-hasPerm` 与 `checkPerm` 使用 `module_verify:job:create`/`job:query`/`trace:query`/`trace:replay`/`decision:create`/`decision:query`/`evaluation:query`，与后端 `controller.py` 的 `AuthPermission` 一一对应。页面五态：加载（`v-loading`）、空数据（`FaEmptyState` 引导样例或单条输入）、错误（`FaTable :error` + `@retry`）、成功（列表与详情）、权限不足（`ElAlert` 提示且入口隐藏）。幂等：前端不实现幂等键、不隐式重放，重试仅由用户显式点击调用 `/retry` 子路径；幂等与并发唯一性由后端保障（见 8.4、9.1）。未覆盖：浏览器交互验证（12.3）。
+- 12.2（展示已实现，未勾选）：结果（系统原判与最终结论、原因码、分数与分差、匹配名称/LEI/候选来源）、候选证据表、关键版本、用量（未知用量显示占位符而非零）、脱敏 Trace 步骤与静态回放报告、人工改判当前生效结论与历史记录、评测与 badcase 入口均已实现；系统原判在人工改判后仍可见（`baseline` + `current_review.from_verdict`）；字段与后端 `RunResultSchema`/`RunOutSchema` 对齐；词条 zh/en 键结构一致；权限标识与后端一致。未勾选原因：11.1—11.3 未实施，无版本化评测报告可核对“字段与报告一致”，待评测数据具备后补验。
+- 12.3（轮询与窄屏已实现，未勾选）：轮询控制器单测 7 项覆盖启动即拉取、终态停止、停用丢弃在途响应、重新激活丢弃乱序旧响应、失败后下一间隔重试、重复启动不并发、停用后不再排程；页面在 `onDeactivated`/`onBeforeUnmount` 停止列表与详情轮询、在 `onActivated` 恢复；窄屏使用 `mobile-cards` 卡片、详情内 `flex-wrap` 与 `overflow-x-auto`。未勾选原因：浏览器交互（KeepAlive 停用/激活、终态停止、窄屏可读性）尚未实际验证，需可登录的运行前端与后端。
+- 8.4：新增 `tests/test_module_verify_migrations.py`（5 项），同一环境执行 `uv run --directory backend --no-sync pytest -q tests/test_module_verify_migrations.py -p no:cacheprovider`，退出码0，5 passed；`ruff check --no-fix` 退出码0。验证中发现并修复缺陷：原 `downgrade()` 用 `batch.drop_constraint` 按名移除命名唯一约束，在 SQLite 上抛 `KeyError: uq_verify_job_dedupe_key`；按本次 design 修订改为唯一索引（`uq_verify_job_dedupe_key`、`uq_verify_job_active_owner`），`upgrade` 用 `op.create_index(unique=True)`、`downgrade` 用 `op.drop_index`。覆盖迁移链单一 head、升级后 12 个新列与 2 个唯一索引与 3 张新表与 6 个按钮权限、升级保留旧作业/行/改判记录、降级移除增量与权限并保留旧数据、head 状态下 autogenerate 不生成迁移文件（无模型漂移）。实现要点：测试库结构来自模型 `create_all` 且版本已 stamp 到 head，因此隔离副本需先回退本次增量与版本标记，迁移的升降级才能真实执行。未覆盖：MySQL 方言差异、大表索引创建耗时与锁行为、运行库存量数据量（未读取 `.env.dev`）；受影响行为回归（单活动运行 429、原子领取、重试）4 passed。
+- 8.3：新增 `tests/test_module_verify_kernel_contract.py`，同一环境执行 `uv run --directory backend --no-sync pytest -q tests/test_module_verify_kernel_contract.py tests/test_module_verify_kernel.py -p no:cacheprovider`，退出码0，59 passed；`ruff check --no-fix` 退出码0。覆盖内核四个模块不导入任何 I/O 依赖（AST 静态核验）、判定确定性与不改写入参、阈值快照不可变；每个 AUTO 门槛的精确原因码（非 ACTIVE、未验证、LEI 无效、名称为空、辖区缺失、semantic/memory 来源）、多候选一律 MULTIPLE_CANDIDATES、阈值两侧判定与原因码、判定顺序优先级、判定输出必在 28 个原因码闭集内、闭集全部已分类且仅 transient 可重试；完整结果契约包含 Decision 字段集合与 DecisionSchema 一致、对外结果字段集合与 RunResultSchema 一致并可校验、候选字段集合固定、运行产出的回放证据可被静态回放直接消费且结论一致、基线路径零模型零预算事件。
 - 13.1：按 `docs/engineering/TESTING.md` §3 执行，仓库根目录设置 ENVIRONMENT=prod、TESTING=true（不加载 .env.dev）。文档：`git --no-pager diff --check` 退出码0（仅仓库既有 LF→CRLF 提示）；`openspec.cmd validate establish-verify-specifications --strict --no-interactive` 退出码0，输出变更有效；`openspec.cmd validate --all --strict --no-interactive` 退出码0，`Totals: 1 passed, 0 failed`；本地 Markdown 链接检查输出 `Local Markdown links: OK (18 files)`。后端：`Push-Location backend; uv run --no-sync ruff check app/plugin/module_verify/; uv run --no-sync pytest -q; Pop-Location` 退出码0，ruff All checks passed，pytest `963 passed, 158 skipped, 7 warnings`（新增 5 个测试文件单独 ruff 均通过）。前端：`pnpm --dir frontend/web ts:check`、`pnpm --dir frontend/web test`（15 files / 96 tests）、`pnpm --dir frontend/web build`（3634 modules）均退出码0。未覆盖项：9.3 与 13.2 的真实模型与 Function calling 关联未验证（预算与价格未配置）；11.1—11.3 评测、CLI 与样例、12.1—12.3 核验 Web、8.3 与 8.4 验证、7.5 与 13.3 独立审查均未完成；document-qa 为选做切片，demo-operations 运维类需求未实施；未执行任何依赖安装、升级或锁文件改写。
 - 10.1—10.3：新增 `tests/test_module_verify_trace.py`（18 项），同一环境执行 `uv run --directory backend --no-sync pytest -q tests/test_module_verify_trace.py -p no:cacheprovider`，退出码0，18 passed。覆盖 Trace 关键步骤（normalize/block/decide/emit）、步骤编号、阈值快照、终止原因与用量记录、未完成运行 complete=False、敏感字段脱敏、Trace 写入失败收尾为 TRACE_WRITE_FAILED；静态回放 external_calls=0 与 business_writes=0、禁止外部模型调用、回放前后结果证据与 Trace 行数不变、证据缺失/规则版本不匹配/候选字段不完整均明确报告、判定或候选分数被改动时给出差异明细；人工改判只追加记录与 review 阶段 Trace、系统原判与 review_revision 分别可见、过期 expected_revision 返回 409、未完成运行 409、AUTO 缺 LEI 422、401/403/404 权限与所有者校验、评测摘要不读取人工覆盖结果。
 - 9.4：新增 `tests/test_module_verify_agent_runtime.py`（31 项）与 `tests/test_module_verify_budget.py`（11 项），同一环境执行 `uv run --directory backend --no-sync pytest -q tests/test_module_verify_agent_runtime.py tests/test_module_verify_budget.py -p no:cacheprovider`，退出码0。覆盖 Observation 的 success/empty/error/TOOL_TIMEOUT 区分与条数、字符窗口截断及证据 ID；上下文裁剪丢弃最早成对消息并保持 assistant/tool 配对，单对超窗按预算耗尽终止；工具白名单拒绝 SQL/HTTP 越权与畸形参数；单轮多动作、重复动作、工具失败、模型不可用、用量缺失、引用未观察证据均回落基线；提交限流按所有者隔离且接口返回 429；预算账本覆盖未配置、run/daily 预算不足、租约失效、预留与结算、未知用量保留预留额、失败调用预留计入 run 预算与重复结算冲突。真实模型与真实 Function calling 关联未验证（预算与价格未配置），不勾选 9.3。

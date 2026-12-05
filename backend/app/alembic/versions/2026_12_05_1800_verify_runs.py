@@ -50,9 +50,9 @@ def _create_table(name, *columns, constraints=()):
 def upgrade():
     for name, kind in JOB_COLUMNS:
         op.add_column("verify_job", sa.Column(name, kind, nullable=True))
-    with op.batch_alter_table("verify_job") as batch:
-        batch.create_unique_constraint("uq_verify_job_dedupe_key", ["dedupe_key"])
-        batch.create_unique_constraint("uq_verify_job_active_owner", ["active_owner"])
+    # 并发唯一性用唯一索引实现：SQLite 下 Alembic batch 无法按名移除命名唯一约束，会使降级失败。
+    op.create_index("uq_verify_job_dedupe_key", "verify_job", ["dedupe_key"], unique=True)
+    op.create_index("uq_verify_job_active_owner", "verify_job", ["active_owner"], unique=True)
     op.add_column("verify_decision", sa.Column("evidence_refs", JSON_TYPE, nullable=True))
     op.add_column("verify_decision", sa.Column("matched_lei", sa.String(20), nullable=True))
     _create_table(
@@ -121,8 +121,8 @@ def downgrade():
     with op.batch_alter_table("verify_decision") as batch:
         batch.drop_column("matched_lei")
         batch.drop_column("evidence_refs")
+    op.drop_index("uq_verify_job_dedupe_key", table_name="verify_job")
+    op.drop_index("uq_verify_job_active_owner", table_name="verify_job")
     with op.batch_alter_table("verify_job") as batch:
-        batch.drop_constraint("uq_verify_job_dedupe_key", type_="unique")
-        batch.drop_constraint("uq_verify_job_active_owner", type_="unique")
         for name, _ in reversed(JOB_COLUMNS):
             batch.drop_column(name)

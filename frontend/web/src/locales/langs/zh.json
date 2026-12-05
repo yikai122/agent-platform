@@ -961,5 +961,158 @@
     "pageError": "抱歉，您访问的页面不存在。",
     "networkError": "抱歉，服务器报告错误。",
     "returnToHome": "返回首页"
+  },
+  "verify": {
+    "title": "名单核验演示",
+    "home": {
+      "problem": "问题：把公司名称匹配到权威实体记录，并识别无法自动确认的名称。",
+      "data": "数据：使用版本化参考快照，只读查询，不修改参考数据。",
+      "baseline": "基线：先由确定性规则给出 AUTO / MULTI / UNABLE 结论与原因码。",
+      "agent": "Agent：仅在基线无法自动确认时，于受限工具与预算内补充证据。",
+      "evaluation": "评测：同集对照基线与 Agent 的收益、退化样本与 badcase 闭环。",
+      "boundary": "边界：仅单条输入，不提供批量上传、任意工具调用或模型配置入口。",
+      "guide": "选择一个预置样例，或提交一条自定义名称开始核验。"
+    },
+    "action": {
+      "submit": "提交核验",
+      "sample": "预置样例",
+      "custom": "单条输入",
+      "evaluation": "查看评测",
+      "detail": "详情",
+      "retry": "重试",
+      "replay": "静态回放",
+      "refresh": "刷新"
+    },
+    "search": {
+      "status": "运行状态",
+      "statusPlaceholder": "请选择状态"
+    },
+    "status": {
+      "queued": "排队中",
+      "running": "运行中",
+      "completed": "已完成",
+      "failed": "失败",
+      "unknown": "未知状态"
+    },
+    "verdict": {
+      "AUTO": "AUTO",
+      "MULTI": "MULTI",
+      "UNABLE": "UNABLE",
+      "unknown": "未判定"
+    },
+    "field": {
+      "runId": "运行标识",
+      "traceId": "Trace 标识",
+      "input": "核验输入",
+      "name": "名称",
+      "country": "辖区",
+      "lei": "LEI",
+      "status": "状态",
+      "verdict": "当前结论",
+      "reason": "原因码",
+      "createdTime": "创建时间",
+      "finishedAt": "完成时间",
+      "result": "核验结果",
+      "baseline": "系统原判",
+      "final": "最终结论",
+      "score": "分数",
+      "scoreGap": "分差",
+      "matchedName": "匹配名称",
+      "matchedJurisdiction": "匹配辖区",
+      "candidateSource": "候选来源",
+      "candidates": "候选证据",
+      "versions": "关键版本",
+      "usage": "用量",
+      "modelCalls": "模型调用",
+      "toolCalls": "工具调用",
+      "tokens": "Token",
+      "cost": "费用",
+      "elapsed": "耗时",
+      "termination": "终止原因",
+      "agentUsed": "Agent 增强",
+      "synthetic": "合成数据",
+      "step": "步骤",
+      "phase": "阶段",
+      "yes": "是",
+      "no": "否"
+    },
+    "trace": {
+      "title": "执行轨迹",
+      "empty": "该运行暂无轨迹",
+      "replayTitle": "静态回放",
+      "consistent": "回放结论一致",
+      "inconsistent": "回放结论不一致",
+      "incomplete": "轨迹不完整，无法回放",
+      "externalCalls": "外部调用",
+      "businessWrites": "业务写入",
+      "missing": "缺失字段",
+      "differences": "差异明细",
+      "reason": "说明"
+    },
+    "review": {
+      "title": "人工改判",
+      "current": "当前生效结论",
+      "history": "改判记录",
+      "none": "暂无人工改判",
+      "from": "原判",
+      "operator": "操作人",
+      "reason": "理由",
+      "evidence": "依据",
+      "time": "改判时间",
+      "revision": "改判版本",
+      "submit": "提交改判",
+      "verdictPlaceholder": "选择结论",
+      "reasonPlaceholder": "填写改判理由",
+      "evidencePlaceholder": "填写依据引用",
+      "leiPlaceholder": "AUTO 结论需填写 LEI"
+    },
+    "evaluation": {
+      "title": "评测与 badcase",
+      "empty": "暂无版本化评测报告",
+      "reportId": "报告标识",
+      "version": "报告版本",
+      "createdTime": "生成时间",
+      "view": "查看报告"
+    },
+    "empty": {
+      "list": "还没有核验运行",
+      "listGuide": "选择一个预置样例或提交一条自定义名称，开始第一次核验。",
+      "candidates": "没有候选证据"
+    },
+    "error": {
+      "loadFailed": "加载失败",
+      "retry": "重试",
+      "runFailed": "运行失败"
+    },
+    "permission": {
+      "noCreate": "当前账号没有创建核验的权限。",
+      "noReview": "当前账号没有人工改判的权限。",
+      "noEvaluation": "当前账号没有查看评测的权限。",
+      "noTrace": "当前账号没有查看轨迹的权限。"
+    },
+    "validation": {
+      "mixedInput": "预置样例与自定义输入只能二选一",
+      "nameRequired": "请填写名称",
+      "nameTooLong": "名称不能超过 255 个字符",
+      "countryTooLong": "辖区不能超过 64 个字符",
+      "leiInvalid": "LEI 格式不正确",
+      "verdictRequired": "请选择结论",
+      "reasonRequired": "请填写理由",
+      "reasonTooLong": "理由不能超过 255 个字符",
+      "evidenceRequired": "请填写依据",
+      "evidenceTooLong": "依据不能超过 255 个字符",
+      "leiRequiredForAuto": "AUTO 结论必须提供 LEI"
+    },
+    "submit": {
+      "title": "提交核验",
+      "sampleLabel": "预置样例",
+      "sampleHint": "预置样例通过真实后端链路执行，结果与自定义输入一致。",
+      "customHint": "仅支持单条输入；不提供批量上传、任意工具调用或模型配置。",
+      "namePlaceholder": "公司名称（必填）",
+      "countryPlaceholder": "国家或地区（可选）",
+      "leiPlaceholder": "LEI（可选，20 位）",
+      "success": "已创建核验运行",
+      "confirm": "提交"
+    }
   }
 }

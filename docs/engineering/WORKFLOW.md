@@ -33,6 +33,12 @@ openspec/
 
 `<change-name>` 部分是结构说明，不是需要预建的模板。空目录中的 `.gitkeep` 只用于 Git 跟踪。
 
+目录、文件名、模板标题与产物依赖均沿用当前 OpenSpec 内置 `spec-driven`；以原生 `status`、`instructions` 返回的要求为准，不复制或修改一套项目自有模板。新变更由原生 `new change` 创建元数据，再按依赖生成所需产物，不手工预建变更目录或填充空产物。
+
+既有 README、需求输入、PLAN 和工程手册是项目辅助文档，不是 OpenSpec 必建产物：需求输入说明来源与范围，PLAN 只说明阶段依赖，具体规格、设计和实施任务分别进入上述原生产物。不要为开始开发主动重排 `docs/`，另建平行的任务、设计、ADR 或模板目录；额外结构调整须由用户明确提出并确认。
+
+用户已要求保留的旧文档及索引仅作历史资料，不代表完成了 OpenSpec 变更，不迁入 `openspec/changes/archive/`，也不据此自动建立新的归档规则或流程阶段。现有历史入口见 [文档索引](../README.md#9-历史工程文档)。
+
 | 产物 | 回答的问题 | 不承担的职责 |
 |---|---|---|
 | proposal | 为什么现在做；目标、非目标；新增/修改能力；影响范围 | 不直接授权 L2 实施 |
@@ -161,7 +167,7 @@ openspec.cmd instructions proposal --change define-data-baseline
 openspec.cmd validate define-data-baseline --strict --no-interactive
 ```
 
-已安装 IDE 集成时可直接调用工具呈现的原生 explore、propose、apply、sync、archive 入口；可选 verify 入口取决于安装配置。不要假设所有版本都有相同的斜杠命令名。CLI 校验只验证文档结构，不证明实现正确。
+本机已按 OpenSpec 完整 profile 安装 12 个工作流（propose、explore、new、continue、apply、update、ff、sync、archive、bulk-archive、verify、onboard）及 router，Qoder 可直接调用。日常主链使用 propose/explore → apply → verify → sync → archive；new+continue 与 ff 是按产物逐步或一次生成提案的替代入口，onboard 仅用于首次熟悉流程，bulk-archive 仅在多变更并行归档时使用。不要假设所有版本命令名相同；CLI 校验只验证文档结构，不证明实现正确。
 
 ## 6. Git 与交付
 

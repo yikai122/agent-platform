@@ -24,7 +24,7 @@
 | 阶段顺序与出口 | [PLAN](docs/PLAN.md) |
 | 当前行为与本次行为增量 | `openspec/specs/` 与经批准的 `openspec/changes/<name>/specs/` |
 | 本次方案与实施步骤 | 对应变更的 `design.md`、`tasks.md` |
-| 系统架构与决策 | 暂无独立文档；按变更在 OpenSpec design 或 ADR 中补充 |
+| 系统架构与决策 | 记录在对应 OpenSpec 变更的 `design.md` 中，不主动另建架构或 ADR 目录 |
 | 研发流程、测试、运行与证据 | [WORKFLOW](docs/engineering/WORKFLOW.md)、[TESTING](docs/engineering/TESTING.md)、[RUNBOOK](docs/engineering/RUNBOOK.md)、[TRACEABILITY](docs/engineering/TRACEABILITY.md) |
 
 - 不以任务清单覆盖规格，不以实现现状覆盖需求，不以路线图替代行为契约。
@@ -36,7 +36,8 @@
 
 执行 [WORKFLOW](docs/engineering/WORKFLOW.md)：澄清 → proposal/specs/design/tasks → 批准 → apply → 测试与独立审查 → 对账 → sync/archive。
 
-- 使用内置 `spec-driven`，不派生 schema，不自建第二套任务卡、变更编号或模板库。
+- 使用内置 `spec-driven`，目录、文件名、模板与产物依赖沿用原生约定；不派生 schema，不自建第二套任务卡、变更编号或模板库。
+- 新变更通过原生工具创建；不手工预建变更目录或空产物，不主动增加规范外目录或改变文档层级。已有辅助文档不承担平行规格与任务体系，目录边界见 [WORKFLOW §2](docs/engineering/WORKFLOW.md#2-原生目录与产物)。
 - proposal 写目标、非目标、来源、允许/禁止范围、影响和授权级别；design 写风险与回滚；tasks 写步骤和验收命令。
 - 阻塞实施的未知项必须确认；非阻塞假设明确标注，不能写成事实。
 - 只勾选真实完成的任务，不因产物存在就标记功能完成。

@@ -44,7 +44,7 @@
 - Git 仓库地址：提供后补充；
 - 演示账号：通过私密方式单独发放，不在公开文档中写死通用密码；
 - 公网游客仅查看项目介绍、预置样例说明和公开摘要，不开放管理后台、原始数据、完整留出集真值、日志或凭证；
-- 暴露边界以 [演示网站与复跑设计](docs/design/07-demo-and-repro.md) 为准。
+- 暴露边界在演示与上线变更的规格中确定，发布前复核。
 
 ## 快速开始
 
@@ -64,9 +64,6 @@
 - [文档索引与唯一真源](docs/README.md)
 - [需求输入](docs/requirements.md)
 - [OpenSpec 原生研发流程](docs/engineering/WORKFLOW.md)
-- [需求摘要](docs/requirements-summary.md)
-- [架构速览](docs/architecture.md)
-- [设计文档索引](docs/design/README.md)
 - [实施计划](docs/PLAN.md)
 - [测试与验收](docs/engineering/TESTING.md)
 - [需求追溯矩阵](docs/engineering/TRACEABILITY.md)

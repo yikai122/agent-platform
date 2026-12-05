@@ -24,7 +24,7 @@
 | 阶段顺序与出口 | [PLAN](docs/PLAN.md) |
 | 当前行为与本次行为增量 | `openspec/specs/` 与经批准的 `openspec/changes/<name>/specs/` |
 | 本次方案与实施步骤 | 对应变更的 `design.md`、`tasks.md` |
-| 系统级设计参考与决策 | [architecture](docs/architecture.md)、[design](docs/design/README.md)、[decisions](docs/decisions/README.md) |
+| 系统架构与决策 | 暂无独立文档；按变更在 OpenSpec design 或 ADR 中补充 |
 | 研发流程、测试、运行与证据 | [WORKFLOW](docs/engineering/WORKFLOW.md)、[TESTING](docs/engineering/TESTING.md)、[RUNBOOK](docs/engineering/RUNBOOK.md)、[TRACEABILITY](docs/engineering/TRACEABILITY.md) |
 
 - 不以任务清单覆盖规格，不以实现现状覆盖需求，不以路线图替代行为契约。
@@ -60,7 +60,7 @@ L2 方案必须覆盖改动、影响、兼容性、迁移/回滚和验证。编�
 - 修改 `docker/`、`docker-compose*.yaml`、`deploy.sh`、镜像、端口、volume、network 或健康检查；开发期 Docker 冻结，测试不得临时改变部署配置。
 - 修改脚手架核心 `app/core/`、`app/api/v1/routers.py`、认证、RBAC、菜单、调度或 `app/modules/ai`。
 - 修改已有 Alembic 迁移历史、直接调用 `create_all` 或跳过迁移。
-- 修改接口签名、响应信封或权限标识而不先批准相应规格与契约变更；输入输出参考见 [design/06](docs/design/06-io-contracts.md)。
+- 修改接口签名、响应信封或权限标识而不先批准相应规格与契约变更。
 - 修改评测真值、数据集来源或统计口径。
 - 新增/升级依赖、修改 CI、运行改写锁文件的命令，或安装系统级软件；不绕过系统权限。
 - 引入新的业务 Agent 框架或编排库；选型须说明必要性并记录决策，不由工程流程文档预选框架。

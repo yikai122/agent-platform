@@ -6,7 +6,7 @@
 | 版本 | v2.0 |
 | 状态 | 当前 |
 | 日期 | 2026-12-03 |
-| 关联 | [requirements](./requirements.md)、[architecture](./architecture.md)、[design](./design/README.md)、[TESTING](./engineering/TESTING.md) |
+| 关联 | [requirements](./requirements.md)、[TESTING](./engineering/TESTING.md)、[WORKFLOW](./engineering/WORKFLOW.md) |
 
 > 本计划定义最小闭环、脚手架演示站和现有链路上线的实施顺序、阶段出口与回滚点，不描述生产级平台里程碑。
 >
